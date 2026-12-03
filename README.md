@@ -111,7 +111,7 @@ python src/visualize.py     # 2D views with our PCA and Isomap (classes and CLAR
 |---|---|---|---|
 | `src/pca.py` | Our PCA (`PCA` class, no sklearn): mean, covariance, eigenvalues/eigenvectors, projection, reconstruction error. Also checks the result against sklearn's PCA | `VARIANCE_TO_KEEP` (choice of k), `PLOT_ATTRIBUTES` (step 2 plot) | `results/pca_summary.csv`, `results/figures/pca_original_data.png`, `pca_subspace.png`, `pca_explained_variance.png` |
 | `src/pca_clarans.py` | CLARANS (our best algorithm by ARI) on the original data and on 2, 3, 5, 10, 20 and the 90 % variance number of components; quality, time and stability across seeds | `N_CLUSTERS` (per data set), `NUMLOCAL`, `MAXNEIGHBOR`, `N_COMPONENTS`, `SEEDS` | `results/pca_clarans.csv`, `results/pca_clarans_summary.csv`, `results/figures/pca_clarans.png` |
-| `src/visualize.py` | Our PCA and sklearn Isomap in 2D, coloured by class, by CLARANS on the original data and by CLARANS on the PCA-reduced data | `ISOMAP_NEIGHBORS`, `ISOMAP_NEIGHBORS_TESTED`, `SEED` | `results/figures/clusters_<dataset>.png`, `isomap_neighbors.png` |
+| `src/visualize.py` | Our PCA and sklearn Isomap in 2D, coloured by class, by CLARANS on the original data and by CLARANS on the PCA-reduced data | `ISOMAP_NEIGHBORS`, `ISOMAP_NEIGHBORS_TESTED`, `SEED` | `results/figures/clusters_<dataset>.png`, `isomap_neighbors.png`, `visualization_overview.png` (all data sets in one figure: PCA and Isomap by class, CLARANS without and with reduction) |
 
 To use our PCA from code: `PCA(n_components=0.9).fit(X)` keeps 90 % of the variance (an int keeps that many components), then `transform(X)` and `inverse_transform(Z)`.
 
