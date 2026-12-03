@@ -72,9 +72,12 @@ different attributes into linear combinations that have no categorical meaning.
 
 ### 2.1 Which "best" algorithm and why
 We use **CLARANS**, chosen by **clustering quality (ARI)**: among the algorithms allowed here (K-Means,
-K-Means++, CLARANS) it has the best mean ARI on the three data sets (`best_configs.csv`: satimage 0.536 vs
-0.530/0.506, horse-colic 0.159 vs 0.055/0.046, kr-vs-kp 0.044 vs 0.028/0.030). Under the other criteria:
-- **Computational efficiency:** K-Means++ would win (0.03 s vs 1.4 s on satimage).
+K-Means++, CLARANS) it has the best mean ARI on the three data sets (`summary.csv`: satimage 0.536 vs
+0.530/0.506, horse-colic 0.159 vs 0.055/0.046, kr-vs-kp 0.033 vs 0.028/0.030, with the final CLARANS setting
+numlocal=2, maxneighbor=1000). FCM is not in the list of the statement, and it would not change the choice (ARI
+0.533, 0.108 and 0.029). Under the other criteria:
+- **Computational efficiency:** K-Means++ would win (0.26 s vs 0.7 s for K-Means and 1.4 s for CLARANS on
+  satimage k=6).
 - **Stability across seeds:** K-Means and CLARANS are close, and K-Means++ is the least stable on satimage at k=6.
 - **Interpretability:** CLARANS's centers are real data points (medoids), which is easier to explain than a mean
   of one-hot columns.
