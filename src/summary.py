@@ -20,7 +20,8 @@ SUMMARY_CSV = os.path.join(RESULTS_DIR, "summary.csv")
 BEST_CSV = os.path.join(RESULTS_DIR, "best_configs.csv")
 
 # Files produced by the analysis scripts, not by an algorithm run
-DERIVED_FILES = {"summary.csv", "best_configs.csv", "kmeans_selected_k.csv", "kmeans_comparison.csv"}
+DERIVED_FILES = {"summary.csv", "best_configs.csv", "kmeans_selected_k.csv", "kmeans_comparison.csv",
+                 "pca_summary.csv", "pca_clarans.csv", "pca_clarans_summary.csv"}
 
 # Everything that is a result of the run. Any other column (except seed) is a parameter.
 METRICS = ["ARI", "Silhouette", "Davies-Bouldin", "Calinski-Harabasz", "Purity", "F-measure",
