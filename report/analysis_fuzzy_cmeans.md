@@ -121,7 +121,7 @@ Best configuration by ARI (mean over seeds):
   iterations (satimage C = 6, m = 2: 53 on average, vs 32 for K-Means at k = 6). Our FCM is vectorised and runs in 0.05–0.1 s
   on satimage at C = 6, while our K-Means takes 0.7 s because it loops over points in Python. The time
   difference comes from the implementation, not the algorithm. Time grows roughly linearly with C
-  (satimage, m = 1.1: 0.014 s at C = 2 → 0.24 s at C = 10) and with n (horse-colic ≈ 1 ms, satimage ≈ 0.1 s).
+  (satimage, m = 1.1: 0.014 s at C = 2 → 0.24 s at C = 10) and with n (median over the grid: horse-colic ≈ 4 ms, satimage ≈ 0.05 s).
 
 ## 7. Limitations
 
