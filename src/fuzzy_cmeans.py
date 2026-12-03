@@ -1,27 +1,3 @@
-"""
-Fuzzy C-Means (Bezdek, 1981).
-
-Every point x_j belongs to every cluster i with a membership u_ij in [0, 1] and
-each row of memberships sums to 1. The algorithm minimises
-
-    J_m = sum_i sum_j u_ij^m * ||x_j - v_i||^2
-
-alternating the two updates
-    v_i  = sum_j u_ij^m x_j / sum_j u_ij^m
-    u_ij = 1 / sum_k (d_ij / d_kj)^(2 / (m - 1))
-until the memberships change less than `tol` (max absolute change) or `max_iter` is reached.
-
-m > 1 is the fuzzy exponent: m -> 1 gives hard K-Means, large m gives equal memberships.
-In high dimensions (the one-hot encoded kr-vs-kp and horse-colic) m >= 1.5 already makes
-every center collapse to the data mean with u_ij = 1/C (Winkler et al., 2011), so the
-grid includes m close to 1 and we report the minimum distance between centers.
-Initialisation: "membership" draws a random U (Bezdek's original), "centers" picks C
-random points as the first centers (as our K-Means).
-Hard labels for the external metrics: cluster with the highest membership.
-
-Distance: squared Euclidean on the same preprocessed data as K-Means.
-"""
-
 import os
 import time
 
@@ -44,7 +20,6 @@ SEEDS = [0, 1, 2, 3, 4]
 
 
 def squared_distances(X, centers):
-    """Squared Euclidean distance from every row of X to every center, shape (n, c)."""
     return np.sum((X[:, None, :] - centers[None, :, :]) ** 2, axis=2)
 
 
@@ -58,12 +33,11 @@ class FuzzyCMeans:
         self.seed = seed
 
     def update_centers(self, X, U):
-        W = U ** self.m  # (n, c)
+        W = U ** self.m
         return (W.T @ X) / W.sum(axis=0)[:, None]
 
     def update_memberships(self, X, centers):
-        # u_ij = d_ij^(-2/(m-1)) / sum_k d_kj^(-2/(m-1)), with d^2 already squared.
-        # A point on top of a center would give 0^(-p), so the distance is clipped.
+        #A point on top of a center would give 0^(-p), so the distance is clipped.
         D2 = np.fmax(squared_distances(X, centers), 1e-12)
         inv = D2 ** (-1.0 / (self.m - 1))
         return inv / inv.sum(axis=1, keepdims=True)
@@ -119,7 +93,6 @@ def fuzzy_validity(model, X):
 
 
 def run_fcm(X, n_clusters, m, init, tol, max_iter, seed):
-    """Fit Fuzzy C-Means on X and return the fitted model (labels_, u_, objective_, n_iter_)."""
     model = FuzzyCMeans(n_clusters=n_clusters, m=m, init=init, tol=tol, max_iter=max_iter, seed=seed)
     return model.fit(X)
 
