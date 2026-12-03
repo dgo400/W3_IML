@@ -528,6 +528,9 @@ Tables: 5.1, 5.3, 5.5, 7.2 and 7.3 are essential; the per-algorithm parameter ta
 line per parameter.
 
 ## Open items for the team
+- §4.3 (K-Means / K-Means++) has two versions: this one (details in `analysis_kmeans.md`) and Nouman's in the
+  report outline. Decide which text goes into the report; the differences are in the conclusions on stability,
+  iterations and agreement with the classes (see the message sent to Nouman).
 - Optional: confusion matrix figure for CLARANS (satimage k = 6) or BIRCH (k = 8); the numbers in §4.4 come from a
   run with seed 0 that is not saved as a figure.
 - Cover page, page count, final zip.
