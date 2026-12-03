@@ -34,12 +34,15 @@ visualise the data and the clusters with PCA and Isomap.
 | kr-vs-kp | 3,196 | 36 nominal | 2 (won 52.2 %, nowin 47.8 %) | – | 73 |
 | horse-colic | 368 | 7 numerical + 15 nominal | 2 (surgical lesion yes 63 %, no 37 %) | 23.8 % | 62 |
 
-**Justification (Task 8).**
+**Justification (Task 8).** satimage and horse-colic are the two data sets of Work 2, and kr-vs-kp is the new one.
+With only the Work 2 pair, Task 8 was not met: horse-colic was the only data set with categorical attributes and
+satimage the only one with more than 1,000 samples. kr-vs-kp fixes both at once (36 nominal attributes,
+3,196 samples), and it has no missing values and almost balanced classes, so it adds a purely nominal case to the
+numerical and the mixed one. With the three data sets:
 - At least two data sets with categorical or mixed attributes: kr-vs-kp (nominal) and horse-colic (mixed).
   At least one only numerical: satimage.
 - At least two data sets with more than 1,000 samples: satimage (6,435, medium) and kr-vs-kp (3,196, medium).
   horse-colic is the small one, and it adds missing values and a mix of attribute types.
-- *[Team: say which two were used in Work 2 and which one is new.]*
 
 ## 3. Experimental setup
 
@@ -466,7 +469,7 @@ relative to the project folder. In short: the algorithm scripts (`dbscan.py`, `b
 | Task 5: one improved K-Means (K-Means++) | §4.3 | done |
 | Task 6: one of PAM/CLARA/CLARANS/k-prototypes, parameters, limitations, distance explained | §4.5 | done |
 | Task 7: own FCM; C, m, initialisation, stopping criterion; justify final configuration | §4.6 | done |
-| Task 8a/8b: data set requirements | §2 | done (team to add which data sets come from Work 2) |
+| Task 8a/8b: data set requirements, two data sets from Work 2 plus a new one | §2 | done |
 | Task 8: representation of categorical attributes, scaling, same preprocessing | §3 | done |
 | Task 8: FCM representation justified | §4.6 | done |
 | Task 8: several seeds, mean and variability | §3, all tables | done |
@@ -512,7 +515,6 @@ Tables: 5.1, 5.3, 5.5, 7.2 and 7.3 are essential; the per-algorithm parameter ta
 line per parameter.
 
 ## Open items for the team
-- Say which two data sets come from Work 2 (§2).
 - Confirm the description of K-Means and K-Means++ (§4.3) with their authors, and whether `kmeans_vs_kmeanspp_ari.png`
   and the k-selection figures go into the report.
 - Optional: confusion matrix figure for CLARANS (satimage k = 6) or BIRCH (k = 8); the numbers in §4.4 come from a
