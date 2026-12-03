@@ -421,7 +421,7 @@ machine, so only larger differences and the trends are meaningful.
   large; stability improves clearly with few PCs; interpretability improves on satimage (PCs with a physical
   meaning) and gets worse on the one-hot data.
 
-### 7.4 Visualisation (`clusters_<dataset>.png`, `isomap_neighbors.png`, `pca_subspace.png`)
+### 7.4 Visualisation (`visualization_overview.png`, `clusters_<dataset>.png`, `isomap_neighbors.png`, `pca_subspace.png`)
 - **Setup:** our PCA (2 components) and sklearn Isomap (n_neighbors = 10, the smallest of {5, 10, 30} that gives
   a connected graph on every data set), each coloured by class, by CLARANS on the original data and by CLARANS on
   the reduced data.
@@ -516,8 +516,9 @@ relative to the project folder. In short: the algorithm scripts (`dbscan.py`, `b
 Figures (in this order of priority):
 1. `comparison_metrics.png` (all algorithms × metrics × data sets).
 2. `runtime.png` (time vs n, d, k).
-3. `clusters_satimage.png` (PCA/Isomap × classes/clusters); the other two data sets can share one figure or go
-   to an appendix.
+3. `visualization_overview.png` (one row per data set: PCA and Isomap by class, CLARANS without and with
+   reduction), as in §5.4 of the outline; `clusters_<dataset>.png` add the Isomap view of the clusters if there is
+   space.
 4. `fcm_c_m.png` (collapse of FCM).
 5. `sensitivity_satimage.png` (DBSCAN eps) and `birch_threshold_k.png`.
 6. `clarans_k_maxneighbor.png`, `kmeans_k_selection.png` and `kmeans_init.png` (K-Means vs K-Means++).
