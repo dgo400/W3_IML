@@ -7,12 +7,18 @@ import matplotlib.pyplot as plt
 
 BIRCH_CSV = "results/birch.csv"
 CLARANS_CSV = "results/clarans.csv"
+FCM_CSV = "results/fuzzy_cmeans.csv"
 FIGURES_DIR = "results/figures"
 
 # BIRCH figure with a final k: the branching factor barely changes the labels, so we fix it
 BIRCH_BRANCHING = 50
 # CLARANS figure: lines are maxneighbor values for this numlocal
 CLARANS_NUMLOCAL = 2
+# FCM figure of C and m: fixed initialisation and tolerance
+FCM_INIT = "centers"
+FCM_TOL = 1e-5
+# FCM figure of initialisation and stopping criterion: C = number of classes
+FCM_K = {"satimage": 6, "kr-vs-kp": 2, "horse-colic": 2}
 
 
 def save(fig, file_name):
@@ -28,7 +34,7 @@ def plot_lines(axes, df, x, line_col, line_label, metrics):
     """One subplot per metric: metric vs x, one line per value of line_col (mean ± std over seeds)."""
     for value, sub in df.groupby(line_col, dropna=False):
         stats = sub.groupby(x)[metrics].agg(["mean", "std"])
-        label = f"{line_label}={'None' if pd.isna(value) else int(value)}"
+        label = f"{line_label}={value if isinstance(value, str) else 'None' if pd.isna(value) else f'{value:g}'}"
         for ax, metric in zip(axes, metrics):
             # NaN mean (e.g. Silhouette with a single cluster) is left as a gap, not drawn as 0
             ax.errorbar(stats.index, stats[(metric, "mean")], yerr=stats[(metric, "std")].fillna(0),
@@ -85,6 +91,36 @@ def plot_clarans(df):
     save(fig, "clarans_k_maxneighbor.png")
 
 
+def plot_fcm(df):
+    datasets = list(df["dataset"].unique())
+
+    # 1. Number of clusters C and fuzzy exponent m
+    metrics = ["ARI", "Silhouette", "PC", "center_sep"]
+    fig, axes = plt.subplots(len(datasets), len(metrics), figsize=(4.5 * len(metrics), 3.5 * len(datasets)),
+                             squeeze=False)
+    for row, name in enumerate(datasets):
+        sub = df[(df["dataset"] == name) & (df["init"] == FCM_INIT) & (df["tol"] == FCM_TOL)]
+        plot_lines(axes[row], sub, "k", "m", "m", metrics)
+        axes[row, 0].set_title(name)
+        axes[row, 0].set_xticks(sorted(sub["k"].unique()))
+    finish_grid(axes, metrics, "C")
+    fig.suptitle(f"Fuzzy C-Means (init={FCM_INIT}, tol={FCM_TOL:g}, mean ± std over seeds)")
+    save(fig, "fcm_c_m.png")
+
+    # 2. Initialisation and stopping criterion
+    df = df.assign(setup=df["init"] + ", tol=" + df["tol"].map("{:g}".format))
+    metrics = ["iterations", "time", "ARI", "objective"]
+    fig, axes = plt.subplots(len(datasets), len(metrics), figsize=(4.5 * len(metrics), 3.5 * len(datasets)),
+                             squeeze=False)
+    for row, name in enumerate(datasets):
+        sub = df[(df["dataset"] == name) & (df["k"] == FCM_K[name])]
+        plot_lines(axes[row], sub, "m", "setup", "init", metrics)
+        axes[row, 0].set_title(f"{name} (C={FCM_K[name]})")
+    finish_grid(axes, metrics, "m")
+    fig.suptitle("Fuzzy C-Means: initialisation and stopping criterion (mean ± std over seeds)")
+    save(fig, "fcm_init_tol.png")
+
+
 def finish_grid(axes, metrics, x_label):
     for row in axes:
         for ax, metric in zip(row, metrics):
@@ -99,3 +135,5 @@ if __name__ == "__main__":
     plot_birch(pd.read_csv(BIRCH_CSV))
     if os.path.exists(CLARANS_CSV):
         plot_clarans(pd.read_csv(CLARANS_CSV))
+    if os.path.exists(FCM_CSV):
+        plot_fcm(pd.read_csv(FCM_CSV))
