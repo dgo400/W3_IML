@@ -21,11 +21,12 @@ BEST_CSV = os.path.join(RESULTS_DIR, "best_configs.csv")
 
 # Files produced by the analysis scripts, not by an algorithm run
 DERIVED_FILES = {"summary.csv", "best_configs.csv", "kmeans_selected_k.csv", "kmeans_comparison.csv",
-                 "pca_summary.csv", "pca_clarans.csv", "pca_clarans_summary.csv"}
+                 "kmeans_plusplus_selected_k.csv", "pca_summary.csv", "pca_clarans.csv", "pca_clarans_summary.csv"}
 
 # Everything that is a result of the run. Any other column (except seed) is a parameter.
-METRICS = ["ARI", "Silhouette", "Davies-Bouldin", "Calinski-Harabasz", "Purity", "F-measure",
-           "n_clusters", "noise_points", "noise_ratio", "sse", "cost", "iterations", "time"]
+METRICS = ["ARI", "NMI", "Silhouette", "Davies-Bouldin", "Calinski-Harabasz", "Purity", "F-measure",
+           "n_clusters", "noise_points", "noise_ratio", "sse", "cost", "objective",
+           "PC", "PE", "XB", "center_sep", "iterations", "time"]
 NOT_PARAMS = set(METRICS) | {"algorithm", "dataset", "seed"}
 
 # Criteria used to choose the best configuration (higher is better for both)
@@ -90,6 +91,8 @@ def best_configs(summary, criteria=BEST_BY):
         if col not in summary.columns:
             continue
         valid = summary.dropna(subset=[col])  # e.g. Silhouette is NaN with a single cluster
+        # FCM collapse (all centers at the data mean, u_ij = 1/C so PC = 1/C): labels come from rounding noise
+        valid = valid[~(valid["PC_mean"] - 1 / valid["k"] < 1e-3)]
         idx = valid.groupby(["algorithm", "dataset"])[col].idxmax()
         rows = summary.loc[idx].copy()
         rows.insert(0, "criterion", metric)

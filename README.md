@@ -84,8 +84,9 @@ All scripts run from the `W3_IML/` folder, loop over the three datasets and writ
 | `python src/kmeans.py` | Our K-Means | `N_CLUSTERS`, `MAX_ITER`, `SEEDS` | `results/kmeans.csv` |
 | `python src/kmeans_plusplus.py` | Our K-Means++ | `N_CLUSTERS`, `MAX_ITER`, `SEEDS` | `results/kmeans_plusplus.csv` |
 | `python src/clarans.py` | Our CLARANS | `N_CLUSTERS`, `NUMLOCAL`, `MAXNEIGHBOR`, `SEEDS` | `results/clarans.csv` |
+| `python src/fuzzy_cmeans.py` | Our Fuzzy C-Means | `N_CLUSTERS`, `M_VALUES`, `INITS`, `TOLS`, `MAX_ITER`, `SEEDS` | `results/fuzzy_cmeans.csv` |
 
-To use one algorithm from code, call its `run_*` function on the preprocessed data, e.g. `run_clarans(X, n_clusters=3, numlocal=2, maxneighbor=250, seed=0)`.
+To use one algorithm from code, call its `run_*` function on the preprocessed data, e.g. `run_clarans(X, n_clusters=3, numlocal=2, maxneighbor=250, seed=0)` or `run_fcm(X, n_clusters=6, m=2.0, init="centers", tol=1e-5, max_iter=300, seed=0)` (returns the fitted model: `labels_`, `u_` memberships, `centers_`).
 
 ## Analysis scripts
 
@@ -94,7 +95,7 @@ Run them after the algorithm scripts above:
 ```bash
 python src/plot_k_selection.py   # K-Means elbow/silhouette -> results/kmeans_selected_k.csv
 python src/compare_kmeans.py     # K-Means vs K-Means++ at the selected k
-python src/plot_sensitivity.py   # BIRCH and CLARANS sensitivity figures
+python src/plot_sensitivity.py   # BIRCH, CLARANS and Fuzzy C-Means sensitivity figures
 python src/summary.py            # mean ± std per configuration and best configurations
 ```
 
