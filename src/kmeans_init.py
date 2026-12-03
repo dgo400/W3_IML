@@ -24,6 +24,7 @@ BEST_TOLERANCE = 1e-3  # a run "reaches the best minimum" if its SSE is within 0
 RESULTS_CSV = "results/kmeans_init.csv"
 SUMMARY_CSV = "results/kmeans_init_summary.csv"
 D2_CSV = "results/kmeans_init_d2.csv"
+CHECK_CSV = "results/kmeans_init_check.csv"
 D2_POINTS = 20  # random points used to measure how far D² sampling is from uniform sampling
 FIGURE_PATH = "results/figures/kmeans_init.png"
 
@@ -135,6 +136,7 @@ if __name__ == "__main__":
     pd.set_option("display.width", 200)
     print(summary.round(3).to_string(index=False))
     checks = pd.DataFrame(checks, columns=["dataset", "k", "relative_sse_difference", "same_iterations"])
+    checks.to_csv(CHECK_CSV, index=False)
     print("\nSame Lloyd iterations from the same K-Means++ start (seed 0):")
     print(checks.to_string(index=False))
     spread = pd.DataFrame(spread, columns=["dataset", "d2_cv", "mass_on_farthest_10pct"])
