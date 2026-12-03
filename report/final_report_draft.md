@@ -157,7 +157,7 @@ Details in `analysis_kmeans.md`.
   assumes compact spherical clusters and is sensitive to outliers; on one-hot data the centroid is a vector of
   category frequencies, not a category.
 
-### 4.4 Confusion matrices (`<dataset>_kmeans_plusplus_confusion.png`)
+### 4.4 Confusion matrices (`<dataset>_kmeans_plusplus_confusion.png`, `clarans_confusion.png`)
 K-Means++ with the label-free k (seed 0):
 - satimage, k = 3: one cluster is cotton crop (609 of its 615 points); another groups red soil (1,034), grey
   soil (1,346) and part of damp grey soil (299); the third groups very damp grey soil (1,374), stubble (639), part of red soil (498) and damp grey
@@ -166,12 +166,15 @@ K-Means++ with the label-free k (seed 0):
   partition carries no information about the class.
 - horse-colic, k = 2: one cluster is 82 % surgical (113 of 138); the other is mixed (119 yes, 111 no).
 
-For the best algorithm by ARI (CLARANS, seed 0; not saved as a figure yet):
-- satimage, k = 6: grey soil (1,298 of 1,358) and cotton crop (580 of 703) get almost pure clusters; red soil is
-  split in two clusters; very damp grey soil is split between a cluster shared with stubble and one shared with
-  damp grey soil. Damp grey soil never gets its own cluster.
-- horse-colic, k = 4: one cluster is 91 % surgical (108 of 119), another 72 % non-surgical (74 of 103), and the
-  other two are mixed.
+CLARANS with its final setting and the k with the best ARI (seed 0; `clarans_confusion.png`,
+`clarans_confusion.csv`):
+- satimage, k = 6 (ARI 0.536): grey soil (1,298 of 1,358) and cotton crop (580 of 703) get almost pure clusters;
+  red soil is split in two clusters (930 and 559); very damp grey soil is split between a cluster shared with
+  stubble (912 with 412) and one shared with damp grey soil (548 with 439). Damp grey soil never gets its own
+  cluster.
+- kr-vs-kp, k = 2 (ARI 0.031): both clusters contain both classes (589 nowin / 375 won and 938 / 1,294).
+- horse-colic, k = 4 (ARI 0.162): two clusters are mostly surgical (108 of 119, 91 %; 66 of 82, 80 %), one is
+  mostly non-surgical (74 of 103, 72 %) and one is mixed (35 non-surgical, 29 surgical).
 
 ### 4.5 CLARANS (own, k-medoids family)
 - **Algorithm (Ng & Han 1994):** randomised search over sets of k medoids. From a random set, try random
@@ -336,7 +339,7 @@ machine, so only larger differences and the trends are meaningful.
   and Euclidean distance on one-hot vectors only counts differing attributes. A dissimilarity designed for
   nominal data (simple matching, k-modes / k-prototypes) would be the next step.
 - **Most insight:** on satimage, the partitional methods plus the confusion matrices (which classes are spectrally
-  confused); on horse-colic, CLARANS (two clusters with 91 % and 72 % of one class); FCM adds the membership
+  confused); on horse-colic, CLARANS (three of its four clusters have 72–91 % of one class); FCM adds the membership
   degree, which flags points between clusters.
 
 ## 6. Answers to the questions of the statement (clustering)
@@ -485,7 +488,7 @@ relative to the project folder. In short: the algorithm scripts (`dbscan.py`, `b
 | Task 8: FCM representation justified | §4.6 | done |
 | Task 8: several seeds, mean and variability | §3, all tables | done |
 | 1.1.2 item 4: compare with several metrics; parameters, cost, quality, limitations | §4, §5.1, §5.5 | done |
-| 1.1.2 item 5: confusion matrix | §4.4 | K-Means++ figures exist; a CLARANS/BIRCH figure would help |
+| 1.1.2 item 5: confusion matrix | §4.4 | done (K-Means++ at the label-free k, CLARANS at the best-ARI k) |
 | 1.1.2 questions | §6 | answered |
 | 1.2 Task 1: own PCA steps 1–9 (console output, plots, reconstruction error, one-hot limitations) | §7.1, §7.2 | done |
 | Task 2: PCA on the three data sets | §7.2 | done |
@@ -523,7 +526,7 @@ Figures (in this order of priority):
 5. `sensitivity_satimage.png` (DBSCAN eps) and `birch_threshold_k.png`.
 6. `clarans_k_maxneighbor.png`, `kmeans_k_selection.png` and `kmeans_init.png` (K-Means vs K-Means++).
 7. `pca_explained_variance.png` and `pca_clarans.png`.
-8. One confusion matrix (satimage).
+8. `clarans_confusion.png` (the three data sets in one figure).
 
 Tables: 5.1, 5.3, 5.5, 7.2 and 7.3 are essential; the per-algorithm parameter tables can be shortened to one
 line per parameter.
@@ -532,8 +535,6 @@ line per parameter.
 - §4.3 (K-Means / K-Means++) has two versions: this one (details in `analysis_kmeans.md`) and Nouman's in the
   report outline. Decide which text goes into the report; the differences are in the conclusions on stability,
   iterations and agreement with the classes (see the message sent to Nouman).
-- Optional: confusion matrix figure for CLARANS (satimage k = 6) or BIRCH (k = 8); the numbers in §4.4 come from a
-  run with seed 0 that is not saved as a figure.
 - Cover page, page count, final zip.
 
 ## References
