@@ -1,0 +1,105 @@
+# Compare the best configuration of every algorithm with several validation metrics (reads results/summary.csv).
+import os
+
+import pandas as pd
+import matplotlib
+matplotlib.use("Agg")  # save figures without opening a window
+import matplotlib.pyplot as plt
+
+DATASETS = ["satimage", "kr-vs-kp", "horse-colic"]
+ALGORITHMS = {"dbscan": "DBSCAN", "birch": "BIRCH", "kmeans": "K-Means", "kmeans_plusplus": "K-Means++",
+              "clarans": "CLARANS", "fuzzy_cmeans": "FCM"}
+
+#final CLARANS setting of its analysis (the most stable one), not the best one by ARI
+FIXED_PARAMS = {"clarans": {"numlocal": 2, "maxneighbor": 1000}}
+
+#only for the best configuration by each metric: Purity and Davies-Bouldin reward one cluster per point (BIRCH
+#without final k), and internal metrics ignore DBSCAN noise
+CLUSTER_RANGE = (2, 10)  # same range as the k grids
+MAX_NOISE = 0.5
+
+#True if higher is better
+METRICS = {"ARI": True, "Purity": True, "F-measure": True, "Silhouette": True, "Davies-Bouldin": False,
+           "Calinski-Harabasz": True}
+PLOT_METRICS = ["ARI", "Purity", "F-measure", "Silhouette", "Davies-Bouldin"]
+
+SUMMARY_CSV = "results/summary.csv"
+BEST_CSV = "results/comparison_best.csv"
+BY_METRIC_CSV = "results/comparison_by_metric.csv"
+FIGURE_PATH = "results/figures/comparison_metrics.png"
+
+
+def comparable_configs(summary):
+    #FCM collapse (PC = 1/C), same filter as summary.best_configs
+    keep = ~(summary["PC_mean"] - 1 / summary["k"] < 1e-3)
+    for algorithm, params in FIXED_PARAMS.items():
+        for param, value in params.items():
+            keep &= (summary["algorithm"] != algorithm) | (summary[param] == value)
+    return summary[keep]
+
+
+def best_by_ari(configs):
+    idx = configs.dropna(subset=["ARI_mean"]).groupby(["dataset", "algorithm"])["ARI_mean"].idxmax()
+    best = configs.loc[idx].copy()
+    best["dataset"] = pd.Categorical(best["dataset"], DATASETS)
+    best["algorithm"] = pd.Categorical(best["algorithm"], list(ALGORITHMS))
+    best = best.sort_values(["dataset", "algorithm"])
+    cols = ["dataset", "algorithm", "params", "n_clusters_mean", "noise_ratio_mean"]
+    for metric in METRICS:
+        cols += [f"{metric}_mean", f"{metric}_std"]
+    return best[cols + ["time_mean", "time_std"]]
+
+
+def best_by_metric(configs):
+    configs = configs[configs["n_clusters_mean"].between(*CLUSTER_RANGE)
+                      & (configs["noise_ratio_mean"].fillna(0) <= MAX_NOISE)]
+    rows = []
+    for name in DATASETS:
+        sub = configs[configs["dataset"] == name]
+        for metric, higher_is_better in METRICS.items():
+            col = f"{metric}_mean"
+            valid = sub.dropna(subset=[col])
+            best = valid.loc[valid[col].idxmax() if higher_is_better else valid[col].idxmin()]
+            rows.append({"dataset": name, "metric": metric, "algorithm": best["algorithm"], "params": best["params"],
+                         "value": best[col], "n_clusters": best["n_clusters_mean"],
+                         "noise_ratio": best["noise_ratio_mean"], "ARI": best["ARI_mean"]})
+    return pd.DataFrame(rows)
+
+
+def plot(best):
+    fig, axes = plt.subplots(len(DATASETS), len(PLOT_METRICS), figsize=(3.6 * len(PLOT_METRICS), 3.4 * len(DATASETS)),
+                             sharey="col")
+    x = range(len(ALGORITHMS))
+    for row, name in enumerate(DATASETS):
+        sub = best[best["dataset"] == name].set_index("algorithm").reindex(list(ALGORITHMS))
+        for ax, metric in zip(axes[row], PLOT_METRICS):
+            ax.bar(x, sub[f"{metric}_mean"], yerr=sub[f"{metric}_std"].fillna(0), capsize=3,
+                   color=[f"C{i}" for i in x])
+            labels = [f"{label}\n({noise:.0%} noise)" if noise > 0.05 else label
+                      for label, noise in zip(ALGORITHMS.values(), sub["noise_ratio_mean"].fillna(0))]
+            ax.set_xticks(x, labels, rotation=45, ha="right", fontsize=8)
+            ax.axhline(0, color="black", linewidth=0.5)
+            ax.grid(True, axis="y", linestyle="--", alpha=0.5)
+            ax.set_title(metric if row == 0 else "")
+        axes[row, 0].set_ylabel(name)
+    fig.suptitle("Best configuration of each algorithm by ARI (mean ± std over seeds; Davies-Bouldin: lower is better)")
+    os.makedirs(os.path.dirname(FIGURE_PATH), exist_ok=True)
+    fig.tight_layout()
+    fig.savefig(FIGURE_PATH, dpi=200)
+    plt.close(fig)
+    print("Figure saved to:", FIGURE_PATH)
+
+
+if __name__ == "__main__":
+    configs = comparable_configs(pd.read_csv(SUMMARY_CSV))
+    best = best_by_ari(configs)
+    by_metric = best_by_metric(configs)
+    best.to_csv(BEST_CSV, index=False)
+    by_metric.to_csv(BY_METRIC_CSV, index=False)
+
+    pd.set_option("display.width", 250)
+    cols = ["dataset", "algorithm", "params", "n_clusters_mean"] + [f"{m}_mean" for m in METRICS] + ["time_mean"]
+    print(best[cols].round(3).to_string(index=False))
+    print()
+    print(by_metric.round(3).to_string(index=False))
+    plot(best)

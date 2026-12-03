@@ -97,7 +97,19 @@ python src/plot_k_selection.py   # K-Means elbow/silhouette -> results/kmeans_se
 python src/compare_kmeans.py     # K-Means vs K-Means++ at the selected k
 python src/plot_sensitivity.py   # BIRCH, CLARANS and Fuzzy C-Means sensitivity figures
 python src/summary.py            # mean ± std per configuration and best configurations
+python src/compare_algorithms.py # all algorithms compared with several metrics (needs summary.csv)
+python src/runtime.py            # execution time vs n, d and k on satimage (about 2 minutes)
 ```
+
+- `compare_algorithms.py` writes `results/comparison_best.csv` (best configuration of each algorithm by ARI,
+  with every metric), `results/comparison_by_metric.csv` (which algorithm and setting each metric picks as the
+  best) and `results/figures/comparison_metrics.png`. CLARANS is fixed to its final setting
+  (`FIXED_PARAMS`), and the per-metric bests only consider 2–10 clusters and at most 50 % DBSCAN noise
+  (`CLUSTER_RANGE`, `MAX_NOISE`).
+- `runtime.py` runs every algorithm with its best satimage setting on row subsets (`N_SAMPLES`), column subsets
+  (`N_FEATURES`) and several k (`N_CLUSTERS`), all on the same machine, and writes `results/runtime_scaling.csv`
+  and `results/figures/runtime.png`. The times in the grid CSVs come from different machines, so use these ones to
+  compare algorithms.
 
 ## PCA and visualization
 

@@ -248,9 +248,10 @@ Same preprocessing and same k grid; mean ARI over 5 seeds (std in parentheses):
   ≤ 0.06 for every k). A medoid is a real patient, while a mean of one-hot columns is a fractional vector that
   matches no possible patient, and minimising distances (not squared distances) reduces the influence of the
   atypical cases that are common in this data set.
-- Cost: CLARANS is the slowest of the three (1.4 s vs 0.7 s for K-Means and 0.26 s for K-Means++ on satimage
-  k=6), because each of the thousands of neighbours examined costs O(n·k). It is still far cheaper than PAM,
-  which would evaluate k(n−k) ≈ 38,600 swaps per iteration on satimage with k=6.
+- Cost: CLARANS is the slowest of the three (on the same machine, satimage k=6: 1.9 s vs 0.54 s for K-Means
+  and 0.06 s for K-Means++, see `analysis_comparison.md`, section 2), because each of the thousands of
+  neighbours examined costs O(n·k). It is still far cheaper than PAM, which would evaluate k(n−k) ≈ 38,600
+  swaps per iteration on satimage with k=6.
 
 ### 4.5 Limitations
 - The result is a local minimum that depends on the seed. Lowering this variance requires a larger
