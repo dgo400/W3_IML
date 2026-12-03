@@ -23,7 +23,8 @@ BEST_CSV = os.path.join(RESULTS_DIR, "best_configs.csv")
 DERIVED_FILES = {"summary.csv", "best_configs.csv", "kmeans_selected_k.csv", "kmeans_comparison.csv",
                  "kmeans_plusplus_selected_k.csv", "pca_summary.csv", "pca_clarans.csv", "pca_clarans_summary.csv",
                  "comparison_best.csv", "comparison_by_metric.csv", "comparison_selection.csv",
-                 "comparison_agreement.csv", "runtime_scaling.csv"}
+                 "comparison_agreement.csv", "kmeans_init.csv", "kmeans_init_summary.csv",
+                 "kmeans_init_d2.csv", "runtime_scaling.csv"}
 
 # Everything that is a result of the run. Any other column (except seed) is a parameter.
 METRICS = ["ARI", "NMI", "Silhouette", "Davies-Bouldin", "Calinski-Harabasz", "Purity", "F-measure",

@@ -6,12 +6,10 @@ This is a reference draft for the final report, not the report itself. It covers
 statement (Appendix A maps each one to a section), puts the results of all the algorithms together, and fixes the
 numbers the report should use (Appendix B). The detailed analyses it builds on are in:
 - `analysis_dbscan_birch_clarans.md` (common setup, DBSCAN, BIRCH, CLARANS),
+- `analysis_kmeans.md` (K-Means and K-Means++),
 - `analysis_fuzzy_cmeans.md` (Fuzzy C-Means),
 - `analysis_comparison.md` (all the algorithms: several metrics, selection without labels, execution time),
 - `analysis_pca_isomap.md` (PCA, PCA + CLARANS, PCA and Isomap visualisation).
-
-There is no separate draft for K-Means and K-Means++; section 4.3 is written from `results/kmeans*.csv`,
-`results/comparison_*.csv` and the figures of the K-Means scripts.
 
 The statement allows 12 pages in two columns or 24 in one column, without cover, table of contents and
 references. Appendix C proposes which tables and figures to keep.
@@ -120,32 +118,38 @@ for the label-free parameter selection, only for external validation.
   insertion order; the global step needs k.
 
 ### 4.3 K-Means (own) and K-Means++ (own, improved K-Means)
-- **K-Means (`src/kmeans.py`):** squared Euclidean distance, k random data points as initial centroids,
-  assignment and mean update until the centroids stop moving or 100 iterations; an empty cluster keeps its
-  previous centroid. The assignment loops over the points in Python.
-- **K-Means++ (`src/kmeans_plusplus.py`, Arthur & Vassilvitskii 2007):** the same Lloyd iterations, but the
-  initial centroids are chosen one by one with probability proportional to D(x)², the squared distance to the
-  closest centroid already chosen. It addresses the *centroid definition* issue of the statement. Our
-  implementation is vectorised with NumPy and stops when the centroids move less than a tolerance.
-- **Parameters tested:** k ∈ {2, 3, 4, 6, 8, 10} for K-Means and k = 2…10 for K-Means++, max_iter = 100,
-  5 seeds.
-- **Choice of k without labels** (elbow on the SSE and Silhouette, `kmeans_k_selection.png`,
-  `kmeans_plusplus_k_selection.png`): Silhouette picks k = 3 (satimage) and k = 2 (kr-vs-kp, horse-colic) for
-  both versions; the elbow picks 3 (satimage) and 5–6 (the other two).
+Details in `analysis_kmeans.md`.
+- **K-Means (`src/kmeans.py`):** Lloyd's iterations with squared Euclidean distance (the mean is the exact
+  minimiser, so the SSE never increases); k random data points as initial centroids; an empty cluster keeps its
+  previous centroid; stops when the centroids do not change or after 100 iterations (never reached). The
+  assignment loops over the points in Python (≈ 20 ms per iteration on satimage).
+- **K-Means++ (`src/kmeans_plusplus.py`, Arthur & Vassilvitskii 2007):** D² seeding (each new centroid drawn with
+  probability proportional to the squared distance to the closest centroid already chosen; basic one-candidate
+  version), then the same Lloyd iterations, vectorised. It addresses the *centroid definition* issue of the
+  statement. Started from the same centroids, both implementations reach the same SSE with the same iterations
+  in all 18 data set × k cases, so their quality differences come only from the seeding.
+- **Parameters tested:** k ∈ {2, 3, 4, 6, 8, 10} for K-Means and k = 2…10 for K-Means++, max_iter = 100, 5 seeds,
+  plus a 20-seed experiment on the initialisation (`kmeans_init.py`).
+- **Choice of k without labels** (`kmeans_k_selection.png`): satimage has a clear elbow and Silhouette peak at
+  k = 3 (the SSE drop from 2 to 3 clusters is 5.3× the drop from 3 to 4). kr-vs-kp and horse-colic have no elbow
+  (almost linear SSE; the chord method still returns 5–6) and a low Silhouette maximum at k = 2 (0.11–0.14).
 - **Best by ARI:** satimage k = 6 (K-Means 0.530 ± 0.001, K-Means++ 0.506 ± 0.053), kr-vs-kp k = 4 (0.028 /
-  0.030), horse-colic K-Means k = 6 (0.055), K-Means++ k = 10 (0.046).
-- **Does K-Means++ improve on K-Means?** (same k grid, 18 settings, mean over 5 seeds)
-  - It reaches a lower mean SSE in 14 of 18 settings and a lower SSE std in 11, and needs fewer iterations in 11.
-    The improvement is in the starting point, as expected: on kr-vs-kp k = 2–3 every seed reaches the same SSE
-    (std 0 vs 363 and 235 for K-Means).
-  - It does not lead to clearly better clusters: higher mean ARI in 11 of 18 settings, and the difference is at
-    most 0.032 in either direction. On satimage k = 6 one seed (seed 2) ends in a worse local minimum (SSE 57,155, ARI 0.411 against
-    ≈ 48,927 and 0.53 for the other four), which makes K-Means++ less stable than K-Means there.
-  - The seeding is a probabilistic guarantee (expected SSE within O(log k) of the optimum), not a guarantee for
-    every seed, and it does not change the objective: when the classes are not compact Euclidean groups
-    (kr-vs-kp, horse-colic) a better SSE does not mean a better ARI.
-- **Limitations:** k must be given; squared Euclidean distance assumes spherical clusters of similar size and is
-  sensitive to outliers; on one-hot data the centroid is a vector of category frequencies, not a category.
+  0.030), horse-colic K-Means k = 6 (0.055), K-Means++ k = 10 (0.046); on the last two the differences between k
+  are within the seed noise.
+- **What K-Means++ improves (20 seeds, 18 data set × k settings):**
+  - The starting point: lower initial SSE in 17 of 18 settings, by 22–26 % on satimage (k ≥ 3, except 17.5 % at
+    k = 4) but at most 5.6 % on the one-hot data sets. On one-hot data D² sampling is close to uniform: the 10 %
+    farthest points get 15–17 % of the probability against 29 % on satimage (10 % would be uniform).
+  - Slightly faster convergence: fewer iterations in 15 of 18 settings (5–10 % on average).
+  - Not the final result: more seeds reach the best minimum in only 9 of 18 settings (7 worse), higher mean ARI
+    in 7 of 18, with differences within the seed variability. On satimage k = 6 all 20 K-Means seeds reach the
+    same minimum, while 3 of 20 K-Means++ seeds end in worse ones (SSE +14–17 %, one with ARI 0.411).
+  - The 10× speed difference (0.06 vs 0.45 s on satimage) comes from the vectorised implementation, not from the
+    seeding.
+- **Limitations:** k must be given (and the label-free criteria are only clear on satimage); local minima
+  depending on the seed (on one-hot data almost every seed ends in a different one); squared Euclidean distance
+  assumes compact spherical clusters and is sensitive to outliers; on one-hot data the centroid is a vector of
+  category frequencies, not a category.
 
 ### 4.4 Confusion matrices (`<dataset>_kmeans_plusplus_confusion.png`)
 K-Means++ with the label-free k (seed 0):
@@ -242,7 +246,8 @@ Bold: best per column and data set among the comparable rows; the two DBSCAN row
   single cluster).
 - **horse-colic (mixed):** CLARANS is the best (ARI 0.159, Purity 0.766), followed by BIRCH (0.142) and DBSCAN
   (0.122 with 69 % noise).
-- **Stability:** K-Means++ is the least stable on satimage (std 0.053, one bad seed); FCM is the most stable on
+- **Stability:** K-Means++ is the least stable on satimage (std 0.053: one of its 5 seeds ends in a worse
+  minimum; 3 of 20 in the 20-seed experiment, §4.3); FCM is the most stable on
   satimage and kr-vs-kp (std 0.000), CLARANS on horse-colic (0.005).
 
 ### 5.2 Do the algorithms find the same information? (`comparison_agreement.csv`)
@@ -342,7 +347,7 @@ machine, so only larger differences and the trends are meaningful.
 | Sensitivity to the main parameters? | High for eps and threshold (narrow useful band), high for m on one-hot data, low for B, `algorithm`, init and tol. | 4 |
 | Same parameters for all data sets? | No for DBSCAN, BIRCH (distances depend on d and encoding) and FCM (m = 2 collapses on one-hot data); CLARANS search parameters can be shared. | 4.1, 4.2, 4.6 |
 | Best configuration per algorithm? | Table of 5.1. | 5.1 |
-| What does the improved K-Means improve? Better results? | Better and more repeatable starting point (lower SSE in 14/18 settings), not better clusters. | 4.3 |
+| What does the improved K-Means improve? Better results? | A better starting point (lower initial SSE in 17/18 settings, much more on satimage than on one-hot data) and 5–10 % fewer iterations; not a better final minimum or better clusters. | 4.3 |
 | Do the validation metrics agree? | No, not even the external ones on the setting. | 5.3 |
 | Agreement with the known classes / domain? | satimage yes (cotton and grey soil recovered; damp/very damp grey soil and stubble mixed); horse-colic weakly; kr-vs-kp no. | 4.4, 5.1 |
 | Execution time vs observations, attributes, clusters? | About linear in n; weak in d (≤ 36); grows with k except BIRCH. | 5.5 |
@@ -382,7 +387,7 @@ machine, so only larger differences and the trends are meaningful.
 ### 7.3 Clustering the reduced data (`src/pca_clarans.py`, `pca_clarans.png`)
 - **Algorithm and criterion:** CLARANS, chosen by clustering quality (best mean ARI among K-Means, K-Means++ and
   CLARANS, the algorithms the statement allows here). By computational efficiency K-Means++ would win
-  (0.06 vs 0.45 vs 2.4 s), by stability K-Means/CLARANS (K-Means++ has one bad seed), by interpretability
+  (0.06 vs 0.45 vs 2.4 s), by stability K-Means/CLARANS (K-Means++ has some seeds in worse minima on satimage), by interpretability
   CLARANS (medoids are real points).
 - k as in 5.1 (6, 2, 4), numlocal = 2, maxneighbor = 1000, 5 seeds; data reduced to 2, 3, 5, 10, 20 PCs and the
   90 % k; metrics always on the original data.
@@ -491,7 +496,9 @@ relative to the project folder. In short: the algorithm scripts (`dbscan.py`, `b
 - **Times compared across algorithms:** only from `runtime_scaling.csv` (2.4 / 0.45 / 0.06 / 0.08 / 0.11 /
   0.12 s on satimage). Times inside one algorithm's analysis (e.g. CLARANS 1.4 s in its tables, BIRCH by B) are
   grid times and can stay, labelled as such.
-- **K-Means++ stability:** "less stable on satimage k = 6 because of one seed" (std 0.053), not "generally less
+- **K-Means++ vs K-Means:** use the 20-seed numbers of `kmeans_init_summary.csv` for the comparison of the
+  initialisations; the 5-seed grid numbers (e.g. satimage k = 6: 0.506 ± 0.053) only in the tables of all
+  algorithms. K-Means++ is "less stable on satimage k = 6 (3 of 20 seeds in worse minima)", not "generally less
   stable".
 - **"Best" always with its criterion:** "best by ARI (external evaluation)" or "chosen by Silhouette (without
   labels)". Never "the best configuration" alone.
@@ -507,7 +514,7 @@ Figures (in this order of priority):
    to an appendix.
 4. `fcm_c_m.png` (collapse of FCM).
 5. `sensitivity_satimage.png` (DBSCAN eps) and `birch_threshold_k.png`.
-6. `clarans_k_maxneighbor.png` and `kmeans_vs_kmeanspp_ari.png`.
+6. `clarans_k_maxneighbor.png`, `kmeans_k_selection.png` and `kmeans_init.png` (K-Means vs K-Means++).
 7. `pca_explained_variance.png` and `pca_clarans.png`.
 8. One confusion matrix (satimage).
 
@@ -515,8 +522,6 @@ Tables: 5.1, 5.3, 5.5, 7.2 and 7.3 are essential; the per-algorithm parameter ta
 line per parameter.
 
 ## Open items for the team
-- Confirm the description of K-Means and K-Means++ (§4.3) with their authors, and whether `kmeans_vs_kmeanspp_ari.png`
-  and the k-selection figures go into the report.
 - Optional: confusion matrix figure for CLARANS (satimage k = 6) or BIRCH (k = 8); the numbers in §4.4 come from a
   run with seed 0 that is not saved as a figure.
 - Cover page, page count, final zip.
