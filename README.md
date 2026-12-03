@@ -103,8 +103,9 @@ python src/runtime.py            # execution time vs n, d and k on satimage (abo
 
 - `compare_algorithms.py` writes `results/comparison_best.csv` (best configuration of each algorithm by ARI,
   with every metric), `results/comparison_by_metric.csv` (which algorithm and setting each metric picks as the
-  best), `results/comparison_selection.csv` (setting each algorithm gets if chosen by Silhouette, without labels)
-  and `results/figures/comparison_metrics.png`. CLARANS is fixed to its final setting
+  best), `results/comparison_selection.csv` (setting each algorithm gets if chosen by Silhouette, without labels),
+  `results/comparison_agreement.csv` (ARI between the best partitions of every pair of algorithms, seed 0) and
+  `results/figures/comparison_metrics.png`. CLARANS is fixed to its final setting
   (`FIXED_PARAMS`), and the per-metric bests only consider 2–10 clusters and at most 50 % DBSCAN noise
   (`CLUSTER_RANGE`, `MAX_NOISE`).
 - `runtime.py` runs every algorithm with its best satimage setting (BIRCH with k = 6) on row subsets

@@ -1,10 +1,21 @@
 # Compare the best configuration of every algorithm with several validation metrics (reads results/summary.csv).
 import os
 
+import numpy as np
 import pandas as pd
 import matplotlib
 matplotlib.use("Agg")  # save figures without opening a window
 import matplotlib.pyplot as plt
+from sklearn.metrics import adjusted_rand_score
+
+from parser import load_arff
+from preprocessing import preprocess
+from dbscan import run_dbscan
+from birch import run_birch
+from kmeans import run_kmeans
+from kmeans_plusplus import run_kmeans_plusplus
+from clarans import run_clarans
+from fuzzy_cmeans import run_fcm
 
 DATASETS = ["satimage", "kr-vs-kp", "horse-colic"]
 ALGORITHMS = {"dbscan": "DBSCAN", "birch": "BIRCH", "kmeans": "K-Means", "kmeans_plusplus": "K-Means++",
@@ -27,6 +38,8 @@ SUMMARY_CSV = "results/summary.csv"
 BEST_CSV = "results/comparison_best.csv"
 BY_METRIC_CSV = "results/comparison_by_metric.csv"
 SELECTION_CSV = "results/comparison_selection.csv"
+AGREEMENT_CSV = "results/comparison_agreement.csv"
+AGREEMENT_SEED = 0
 FIGURE_PATH = "results/figures/comparison_metrics.png"
 
 
@@ -84,6 +97,37 @@ def best_by_metric(configs):
     return pd.DataFrame(rows)
 
 
+def run_config(algorithm, row, X):
+    """Labels of one configuration of comparison_best.csv (seed AGREEMENT_SEED for the random algorithms)."""
+    k = int(row["k"]) if pd.notna(row["k"]) else None
+    if algorithm == "dbscan":
+        return run_dbscan(X, eps=row["eps"], min_samples=int(row["min_samples"]), metric=row["metric"],
+                          algorithm=row["nn_algorithm"])[0]
+    if algorithm == "birch":
+        return run_birch(X, row["threshold"], int(row["branching_factor"]), k)
+    if algorithm == "kmeans":
+        return run_kmeans(X, k, int(row["max_iter"]), AGREEMENT_SEED)[0]
+    if algorithm == "kmeans_plusplus":
+        return run_kmeans_plusplus(X, k, int(row["max_iter"]), AGREEMENT_SEED)[0]
+    if algorithm == "clarans":
+        return run_clarans(X, k, int(row["numlocal"]), int(row["maxneighbor"]), AGREEMENT_SEED)[0]
+    return run_fcm(X, k, row["m"], row["init"], row["tol"], int(row["max_iter"]), AGREEMENT_SEED).labels_
+
+
+def partition_agreement(best_rows):
+    """ARI between the partitions of the best configuration of every pair of algorithms."""
+    rows = []
+    for name in DATASETS:
+        X, y = load_arff("data/" + name + ".arff")
+        X = preprocess(X)
+        sub = best_rows[best_rows["dataset"] == name]
+        labels = {r["algorithm"]: run_config(r["algorithm"], r, X) for _, r in sub.iterrows()}
+        for a in labels:
+            rows.append({"dataset": name, "algorithm": a,
+                         **{b: adjusted_rand_score(labels[a], labels[b]) for b in labels}})
+    return pd.DataFrame(rows)
+
+
 def plot(best):
     fig, axes = plt.subplots(len(DATASETS), len(PLOT_METRICS), figsize=(3.6 * len(PLOT_METRICS), 3.4 * len(DATASETS)),
                              sharey="col")
@@ -113,9 +157,11 @@ if __name__ == "__main__":
     best = best_by_ari(configs)
     by_metric = best_by_metric(configs)
     selection = selection_without_labels(configs, best)
+    agreement = partition_agreement(best_per_algorithm(configs, "ARI"))
     best.to_csv(BEST_CSV, index=False)
     by_metric.to_csv(BY_METRIC_CSV, index=False)
     selection.to_csv(SELECTION_CSV, index=False)
+    agreement.to_csv(AGREEMENT_CSV, index=False)
 
     pd.set_option("display.width", 250)
     cols = ["dataset", "algorithm", "params", "n_clusters_mean"] + [f"{m}_mean" for m in METRICS] + ["time_mean"]
@@ -124,4 +170,6 @@ if __name__ == "__main__":
     print(by_metric.round(3).to_string(index=False))
     print()
     print(selection.round(3).to_string(index=False))
+    print()
+    print(agreement.round(2).to_string(index=False))
     plot(best)
