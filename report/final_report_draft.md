@@ -532,7 +532,7 @@ Tables: 5.1, 5.3, 5.5, 7.2 and 7.3 are essential; the per-algorithm parameter ta
 line per parameter.
 
 ## Open items for the team
-- §4.3 (K-Means / K-Means++): Both versions have been reviewed.The corrected version in final_report_draft.md has been
+- 4.3 (K-Means / K-Means++): Both versions have been reviewed.The corrected version in final_report_draft.md has been
   approved and will be used in the final report.
 - Cover page, page count, final zip.
 
