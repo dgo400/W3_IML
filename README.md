@@ -103,12 +103,14 @@ python src/runtime.py            # execution time vs n, d and k on satimage (abo
 
 - `compare_algorithms.py` writes `results/comparison_best.csv` (best configuration of each algorithm by ARI,
   with every metric), `results/comparison_by_metric.csv` (which algorithm and setting each metric picks as the
-  best) and `results/figures/comparison_metrics.png`. CLARANS is fixed to its final setting
+  best), `results/comparison_selection.csv` (setting each algorithm gets if chosen by Silhouette, without labels)
+  and `results/figures/comparison_metrics.png`. CLARANS is fixed to its final setting
   (`FIXED_PARAMS`), and the per-metric bests only consider 2–10 clusters and at most 50 % DBSCAN noise
   (`CLUSTER_RANGE`, `MAX_NOISE`).
-- `runtime.py` runs every algorithm with its best satimage setting on row subsets (`N_SAMPLES`), column subsets
-  (`N_FEATURES`) and several k (`N_CLUSTERS`), all on the same machine, and writes `results/runtime_scaling.csv`
-  and `results/figures/runtime.png`. The times in the grid CSVs come from different machines, so use these ones to
+- `runtime.py` runs every algorithm with its best satimage setting (BIRCH with k = 6) on row subsets
+  (`N_SAMPLES`), column subsets (`N_FEATURES`) and several k (`N_CLUSTERS`), 5 runs each (`SEEDS`), all on the
+  same machine, and writes `results/runtime_scaling.csv` (time, iterations and ms per iteration; for CLARANS
+  "iterations" are accepted swaps) and `results/figures/runtime.png` (medians). The times in the grid CSVs come from different machines, so use these ones to
   compare algorithms.
 
 ## PCA and visualization

@@ -76,8 +76,8 @@ K-Means++, CLARANS) it has the best mean ARI on the three data sets (`summary.cs
 0.530/0.506, horse-colic 0.159 vs 0.055/0.046, kr-vs-kp 0.033 vs 0.028/0.030, with the final CLARANS setting
 numlocal=2, maxneighbor=1000). FCM is not in the list of the statement, and it would not change the choice (ARI
 0.533, 0.108 and 0.029). Under the other criteria:
-- **Computational efficiency:** K-Means++ would win (on the same machine, satimage k=6: 0.06 s vs 0.54 s
-  for K-Means and 1.9 s for CLARANS, see `analysis_comparison.md`, section 2).
+- **Computational efficiency:** K-Means++ would win (on the same machine, satimage k=6: 0.06 s vs 0.45 s
+  for K-Means and 2.4 s for CLARANS, see `analysis_comparison.md`, section 2).
 - **Stability across seeds:** K-Means and CLARANS are close, and K-Means++ is the least stable on satimage at k=6.
 - **Interpretability:** CLARANS's centers are real data points (medoids), which is easier to explain than a mean
   of one-hot columns.

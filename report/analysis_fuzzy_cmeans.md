@@ -118,8 +118,10 @@ Best configuration by ARI (mean over seeds):
 - The extra information FCM provides is the membership matrix: a point with a low maximum membership lies
   between clusters, which a hard partition cannot show.
 - **Cost.** One iteration is O(n·C·d), like K-Means, but every point updates every center, and FCM needs more
-  iterations (satimage C = 6, m = 2: 53 on average, vs 32 for K-Means at k = 6). Our FCM is vectorised and runs in 0.05–0.1 s
-  on satimage at C = 6, while our K-Means takes 0.7 s because it loops over points in Python. The time
+  iterations (satimage C = 6, m = 2: 53 on average over both initialisations and tolerances, vs 32 for K-Means at
+  k = 6). In the grid runs our FCM is vectorised and takes 0.05–0.1 s on satimage at C = 6, while our K-Means takes
+  0.7 s because it loops over points in Python (same-machine comparison of all the algorithms in
+  `analysis_comparison.md`, section 2). The time
   difference comes from the implementation, not the algorithm. Time grows roughly linearly with C
   (satimage, m = 1.1: 0.014 s at C = 2 → 0.24 s at C = 10) and with n (median over the grid: horse-colic ≈ 4 ms, satimage ≈ 0.05 s).
 

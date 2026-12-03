@@ -248,8 +248,9 @@ Same preprocessing and same k grid; mean ARI over 5 seeds (std in parentheses):
   ≤ 0.06 for every k). A medoid is a real patient, while a mean of one-hot columns is a fractional vector that
   matches no possible patient, and minimising distances (not squared distances) reduces the influence of the
   atypical cases that are common in this data set.
-- Cost: CLARANS is the slowest of the three (on the same machine, satimage k=6: 1.9 s vs 0.54 s for K-Means
-  and 0.06 s for K-Means++, see `analysis_comparison.md`, section 2), because each of the thousands of
+- Cost: CLARANS is the slowest of the three (on the same machine, satimage k=6: 2.4 s vs 0.45 s for K-Means
+  and 0.06 s for K-Means++, see `analysis_comparison.md`, section 2; the tables above use the grid runs, where
+  CLARANS took 1.4 s), because each of the thousands of
   neighbours examined costs O(n·k). It is still far cheaper than PAM, which would evaluate k(n−k) ≈ 38,600
   swaps per iteration on satimage with k=6.
 
@@ -303,7 +304,8 @@ Full tables, with mean ± std of every metric and configuration, are in `results
   - Nominal (kr-vs-kp): no method finds the class structure. DBSCAN is the least suitable, because the discrete
     distances make `eps` a "number of differing attributes" threshold.
 - *Execution time.* DBSCAN with `brute`/`auto` and BIRCH with a large threshold take hundredths of a second. The
-  CLARANS time grows linearly with k and with `maxneighbor`, and it is the slowest of our partitional methods.
+  CLARANS time grows linearly with `maxneighbor` and sub-linearly with k (log–log slope ≈ 0.7 from k = 2 to 10,
+  `analysis_comparison.md`, section 2), and it is the slowest of our partitional methods.
   Tree-based DBSCAN searches become slower than brute force with more than about 30 dimensions.
 
 ## Figures referenced

@@ -26,33 +26,51 @@ PLOT_METRICS = ["ARI", "Purity", "F-measure", "Silhouette", "Davies-Bouldin"]
 SUMMARY_CSV = "results/summary.csv"
 BEST_CSV = "results/comparison_best.csv"
 BY_METRIC_CSV = "results/comparison_by_metric.csv"
+SELECTION_CSV = "results/comparison_selection.csv"
 FIGURE_PATH = "results/figures/comparison_metrics.png"
 
 
 def comparable_configs(summary):
     #FCM collapse (PC = 1/C), same filter as summary.best_configs
-    keep = ~(summary["PC_mean"] - 1 / summary["k"] < 1e-3)
+    keep = ~((summary["algorithm"] == "fuzzy_cmeans") & (summary["PC_mean"] - 1 / summary["k"] < 1e-3))
     for algorithm, params in FIXED_PARAMS.items():
         for param, value in params.items():
             keep &= (summary["algorithm"] != algorithm) | (summary[param] == value)
     return summary[keep]
 
 
-def best_by_ari(configs):
-    idx = configs.dropna(subset=["ARI_mean"]).groupby(["dataset", "algorithm"])["ARI_mean"].idxmax()
+def eligible(configs):
+    return configs[configs["n_clusters_mean"].between(*CLUSTER_RANGE)
+                   & (configs["noise_ratio_mean"].fillna(0) <= MAX_NOISE)]
+
+
+def best_per_algorithm(configs, metric):
+    idx = configs.dropna(subset=[f"{metric}_mean"]).groupby(["dataset", "algorithm"])[f"{metric}_mean"].idxmax()
     best = configs.loc[idx].copy()
-    best["dataset"] = pd.Categorical(best["dataset"], DATASETS)
-    best["algorithm"] = pd.Categorical(best["algorithm"], list(ALGORITHMS))
-    best = best.sort_values(["dataset", "algorithm"])
+    order = best["dataset"].map(DATASETS.index) * len(ALGORITHMS) + best["algorithm"].map(list(ALGORITHMS).index)
+    return best.loc[order.sort_values().index]
+
+
+def best_by_ari(configs):
+    best = best_per_algorithm(configs, "ARI")
     cols = ["dataset", "algorithm", "params", "n_clusters_mean", "noise_ratio_mean"]
     for metric in METRICS:
         cols += [f"{metric}_mean", f"{metric}_std"]
     return best[cols + ["time_mean", "time_std"]]
 
 
+def selection_without_labels(configs, best):
+    """Setting of each algorithm chosen by Silhouette (no class labels), next to its best setting by ARI."""
+    chosen = best_per_algorithm(eligible(configs), "Silhouette")
+    chosen = chosen[["dataset", "algorithm", "params", "n_clusters_mean", "noise_ratio_mean", "Silhouette_mean",
+                     "ARI_mean", "ARI_std"]]
+    oracle = best[["dataset", "algorithm", "params", "ARI_mean"]].rename(
+        columns={"params": "params_best_ARI", "ARI_mean": "best_ARI"})
+    return chosen.merge(oracle, on=["dataset", "algorithm"], how="left")
+
+
 def best_by_metric(configs):
-    configs = configs[configs["n_clusters_mean"].between(*CLUSTER_RANGE)
-                      & (configs["noise_ratio_mean"].fillna(0) <= MAX_NOISE)]
+    configs = eligible(configs)
     rows = []
     for name in DATASETS:
         sub = configs[configs["dataset"] == name]
@@ -94,12 +112,16 @@ if __name__ == "__main__":
     configs = comparable_configs(pd.read_csv(SUMMARY_CSV))
     best = best_by_ari(configs)
     by_metric = best_by_metric(configs)
+    selection = selection_without_labels(configs, best)
     best.to_csv(BEST_CSV, index=False)
     by_metric.to_csv(BY_METRIC_CSV, index=False)
+    selection.to_csv(SELECTION_CSV, index=False)
 
     pd.set_option("display.width", 250)
     cols = ["dataset", "algorithm", "params", "n_clusters_mean"] + [f"{m}_mean" for m in METRICS] + ["time_mean"]
     print(best[cols].round(3).to_string(index=False))
     print()
     print(by_metric.round(3).to_string(index=False))
+    print()
+    print(selection.round(3).to_string(index=False))
     plot(best)
