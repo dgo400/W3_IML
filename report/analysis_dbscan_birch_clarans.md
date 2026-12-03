@@ -248,9 +248,9 @@ Same preprocessing and same k grid; mean ARI over 5 seeds (std in parentheses):
   ≤ 0.06 for every k). A medoid is a real patient, while a mean of one-hot columns is a fractional vector that
   matches no possible patient, and minimising distances (not squared distances) reduces the influence of the
   atypical cases that are common in this data set.
-- Cost: CLARANS is the slowest of the three (1.4 s vs 0.03 s for K-Means++ on satimage k=6), because each of the
-  thousands of neighbours examined costs O(n·k). It is still far cheaper than PAM, which would evaluate
-  k(n−k) ≈ 38,600 swaps per iteration on satimage with k=6.
+- Cost: CLARANS is the slowest of the three (1.4 s vs 0.7 s for K-Means and 0.26 s for K-Means++ on satimage
+  k=6), because each of the thousands of neighbours examined costs O(n·k). It is still far cheaper than PAM,
+  which would evaluate k(n−k) ≈ 38,600 swaps per iteration on satimage with k=6.
 
 ### 4.5 Limitations
 - The result is a local minimum that depends on the seed. Lowering this variance requires a larger
@@ -264,11 +264,16 @@ Same preprocessing and same k grid; mean ARI over 5 seeds (std in parentheses):
 
 ## 5. Cross-algorithm summary (best configuration by ARI)
 
-| Data set | DBSCAN | BIRCH | K-Means | K-Means++ | CLARANS |
-|---|---|---|---|---|---|
-| satimage | 0.344 (Manhattan, eps=8, ms=10; 18 % noise) | **0.578** (thr=1, B=100, k=8) | 0.530 (k=6) | 0.506 (k=6) | 0.536 (k=6) |
-| kr-vs-kp | 0.023 | **0.045** (thr=2, B=10, k=6) | 0.028 (k=4) | 0.030 (k=4) | 0.033 (k=2) |
-| horse-colic | 0.122 (Manhattan, eps=8, ms=5; 69 % noise) | 0.142 (thr=0.5, B=50, k=2) | 0.055 (k=6) | 0.046 (k=10) | **0.159** (k=4) |
+| Data set | DBSCAN | BIRCH | K-Means | K-Means++ | CLARANS | FCM |
+|---|---|---|---|---|---|---|
+| satimage | 0.344 (Manhattan, eps=8, ms=10; 18 % noise) | **0.578** (thr=1, B=100, k=8) | 0.530 (k=6) | 0.506 (k=6) | 0.536 (k=6) | 0.533 (C=6, m=2) |
+| kr-vs-kp | 0.023 | **0.045** (thr=2, B=10, k=6) | 0.028 (k=4) | 0.030 (k=4) | 0.033 (k=2) | 0.029 (C=4, m=1.1) |
+| horse-colic | 0.122 (Manhattan, eps=8, ms=5; 69 % noise) | 0.142 (thr=0.5, B=50, k=2) | 0.055 (k=6) | 0.046 (k=10) | **0.159** (k=4) | 0.108 (C=3, m=1.3) |
+
+CLARANS is shown with its final setting (numlocal=2, maxneighbor=1000, section 4.2). On kr-vs-kp
+`best_configs.csv` lists 0.044 for numlocal=1, maxneighbor=50, but with std 0.048 across seeds. FCM details are in
+`analysis_fuzzy_cmeans.md` (its horse-colic configuration is partially collapsed; the best non-collapsed one,
+C=2, m=1.3, gives 0.085).
 
 Full tables, with mean ± std of every metric and configuration, are in `results/summary.csv` and
 `results/best_configs.csv`.
