@@ -95,9 +95,29 @@ Run them after the algorithm scripts above:
 ```bash
 python src/plot_k_selection.py   # K-Means elbow/silhouette -> results/kmeans_selected_k.csv
 python src/compare_kmeans.py     # K-Means vs K-Means++ at the selected k
+python src/kmeans_init.py        # K-Means vs K-Means++ initialisation over 20 seeds (about 3 minutes)
 python src/plot_sensitivity.py   # BIRCH, CLARANS and Fuzzy C-Means sensitivity figures
 python src/summary.py            # mean ± std per configuration and best configurations
+python src/compare_algorithms.py # all algorithms compared with several metrics (needs summary.csv)
+python src/runtime.py            # execution time vs n, d and k on satimage (about 2 minutes)
 ```
+
+- `compare_algorithms.py` writes `results/comparison_best.csv` (best configuration of each algorithm by ARI,
+  with every metric), `results/comparison_by_metric.csv` (which algorithm and setting each metric picks as the
+  best), `results/comparison_selection.csv` (setting each algorithm gets if chosen by Silhouette, without labels),
+  `results/comparison_agreement.csv` (ARI between the best partitions of every pair of algorithms, seed 0) and
+  `results/figures/comparison_metrics.png`. CLARANS is fixed to its final setting
+  (`FIXED_PARAMS`), and the per-metric bests only consider 2–10 clusters and at most 50 % DBSCAN noise
+  (`CLUSTER_RANGE`, `MAX_NOISE`).
+- `kmeans_init.py` runs both K-Means versions with 20 seeds (`SEEDS`) and records the SSE of the initial
+  centroids, the final SSE, iterations and ARI (`results/kmeans_init.csv`, `results/kmeans_init_summary.csv`,
+  `results/figures/kmeans_init.png`), plus how far D² sampling is from uniform sampling
+  (`results/kmeans_init_d2.csv`). It also checks that both Lloyd loops give the same result from the same start.
+- `runtime.py` runs every algorithm with its best satimage setting (BIRCH with k = 6) on row subsets
+  (`N_SAMPLES`), column subsets (`N_FEATURES`) and several k (`N_CLUSTERS`), 5 runs each (`SEEDS`), all on the
+  same machine, and writes `results/runtime_scaling.csv` (time, iterations and ms per iteration; for CLARANS
+  "iterations" are accepted swaps) and `results/figures/runtime.png` (medians). The times in the grid CSVs come from different machines, so use these ones to
+  compare algorithms.
 
 ## PCA and visualization
 

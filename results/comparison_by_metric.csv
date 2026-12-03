@@ -1,0 +1,19 @@
+dataset,metric,algorithm,params,value,n_clusters,noise_ratio,ARI
+satimage,ARI,birch,"threshold=1, branching_factor=100, k=8",0.5776409214279258,8.0,0.0,0.5776409214279258
+satimage,Purity,birch,"threshold=1, branching_factor=100, k=8",0.815073815073815,8.0,0.0,0.5776409214279258
+satimage,F-measure,birch,"threshold=1, branching_factor=10, k=6",0.7500319731957652,6.0,0.0,0.5656183057633745
+satimage,Silhouette,dbscan,"metric=euclidean, nn_algorithm=auto, eps=2, min_samples=20",0.5459646061633563,2.0,0.13597513597513597,0.10157209558447851
+satimage,Davies-Bouldin,dbscan,"metric=euclidean, nn_algorithm=auto, eps=2, min_samples=20",0.563084576921999,2.0,0.13597513597513597,0.10157209558447851
+satimage,Calinski-Harabasz,dbscan,"metric=cosine, nn_algorithm=brute, eps=0.03, min_samples=20",7877.884975385891,5.0,0.4955710955710956,0.2175576511521915
+kr-vs-kp,ARI,birch,"threshold=2, branching_factor=10, k=6",0.04459682739620929,6.0,0.0,0.04459682739620929
+kr-vs-kp,Purity,birch,"threshold=1, branching_factor=100, k=8",0.6586357947434293,8.0,0.0,0.026496341116783492
+kr-vs-kp,F-measure,dbscan,"metric=manhattan, nn_algorithm=auto, eps=6, min_samples=10",0.664577173632191,2.0,0.00969962453066333,0.0006669911803837687
+kr-vs-kp,Silhouette,dbscan,"metric=manhattan, nn_algorithm=auto, eps=6, min_samples=10",0.19609771879494658,2.0,0.00969962453066333,0.0006669911803837687
+kr-vs-kp,Davies-Bouldin,dbscan,"metric=manhattan, nn_algorithm=auto, eps=6, min_samples=10",1.091176995606311,2.0,0.00969962453066333,0.0006669911803837687
+kr-vs-kp,Calinski-Harabasz,kmeans_plusplus,"k=2, max_iter=100",421.4157453526078,2.0,0.0,0.00022254385501955975
+horse-colic,ARI,clarans,"k=4, numlocal=2, maxneighbor=1000",0.15888266477262417,4.0,0.0,0.15888266477262417
+horse-colic,Purity,clarans,"k=10, numlocal=2, maxneighbor=1000",0.7842391304347825,10.0,0.0,0.08210994860263435
+horse-colic,F-measure,birch,"threshold=0.5, branching_factor=50, k=2",0.695080960726179,2.0,0.0,0.14222709515707224
+horse-colic,Silhouette,dbscan,"metric=euclidean, nn_algorithm=auto, eps=3.8, min_samples=5",0.2547992140676836,2.0,0.1983695652173913,-0.026594931771654874
+horse-colic,Davies-Bouldin,dbscan,"metric=manhattan, nn_algorithm=auto, eps=11, min_samples=3",1.0612199986123592,3.0,0.32608695652173914,0.002855777773541315
+horse-colic,Calinski-Harabasz,fuzzy_cmeans,"k=2, m=1.1, init=membership, tol=0.001, max_iter=300",48.111565855735805,2.0,0.0,0.043474344605447815
