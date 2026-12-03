@@ -94,8 +94,11 @@ Run them after the algorithm scripts above:
 
 ```bash
 python src/plot_k_selection.py   # K-Means elbow/silhouette -> results/kmeans_selected_k.csv
+python src/plot_k_selection_plusplus.py  # same for K-Means++ -> results/kmeans_plusplus_selected_k.csv
+python src/plot_confusion_matrix.py      # K-Means++ classes vs clusters at the selected k (one figure per data set)
 python src/compare_kmeans.py     # K-Means vs K-Means++ at the selected k
 python src/kmeans_init.py        # K-Means vs K-Means++ initialisation over 20 seeds (about 3 minutes)
+python src/plot_confusion_clarans.py  # CLARANS classes vs clusters, three data sets in one figure
 python src/plot_sensitivity.py   # BIRCH, CLARANS and Fuzzy C-Means sensitivity figures
 python src/summary.py            # mean ± std per configuration and best configurations
 python src/compare_algorithms.py # all algorithms compared with several metrics (needs summary.csv)
