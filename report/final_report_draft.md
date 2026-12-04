@@ -57,14 +57,16 @@ for the label-free parameter selection, only for external validation.
   attributes differ (kr-vs-kp: √(2m) for m differing attributes), and a standardised numerical attribute has
   variance 1 while a dummy column has at most 0.25. Several results below come from these two facts.
 
-**Validation metrics (`src/metrics.py`, `evaluate()`), the same for every algorithm.**
-- External (use the class): ARI (main criterion), Purity, F-measure (each class matched with its best cluster),
-  and NMI for K-Means++ and FCM only.
-- Internal (no class): Silhouette, Davies–Bouldin and Calinski–Harabasz, with Euclidean distance on the
-  preprocessed data.
-- DBSCAN noise counts as one more group for the external metrics; the internal metrics use the non-noise points
-  and are always reported next to the noise ratio.
-- Purity grows with the number of clusters, so it is only used as support.
+**Validation metrics (`src/metrics.py`, `evaluate()`).**
+We used both internal and external validation metrics to evaluate clustering performance from different perspectives.
+  - External metrics: We used Adjusted Rand Index (ARI), Purity and F-measure to measure how closely the clusters match the original classes. 
+    ARI was our main external evaluation metric. We also calculated Normalized Mutual Information (NMI) for K-Means++ and Fuzzy C-Means only.
+  - Internal metrics: We used Silhouette, Davies–Bouldin and Calinski–Harabasz to evaluate cluster quality without using the original class labels. 
+    These metrics were calculated using Euclidean distance on the preprocessed data.
+  - Noise handling: For DBSCAN, noise points were treated as a separate group when calculating external metrics. 
+    Internal metrics were calculated using only non-noise points and reported alongside the noise ratio.
+  - Purity: We used Purity as a supporting metric because its value generally increases with the number of clusters, 
+    even when the clustering does not necessarily improve.
 
 **Protocol.**
 - Grid search over the parameters of every algorithm (section 4). The random algorithms (K-Means, K-Means++,
@@ -83,24 +85,31 @@ for the label-free parameter selection, only for external validation.
 ## 4. Algorithms
 
 ### 4.1 DBSCAN (sklearn)
-- **Parameters tested:** metric (Euclidean, Manhattan, Cosine), `algorithm` (auto, ball_tree, kd_tree, brute;
-  Cosine only with brute), `min_samples` (3–20 depending on the data set) and an `eps` grid per data set and
-  metric read from the 5-NN distance curves (`k_distance_plots.png`). 108 runs per data set.
-- **eps and min_samples** decide everything. A small eps gives mostly noise and many small clusters; a large eps
-  merges everything into 1–2 clusters. The useful band is narrow: satimage, Euclidean, min_samples = 10:
-  ARI 0.02 (eps = 1.0) → 0.31 (1.5) → 0.10 (2.0). Larger min_samples shifts the curves towards more noise
-  (`sensitivity_<dataset>.png`).
-- **Degenerate runs** (≤ 1 cluster or > 50 % noise) are frequent: satimage 4 % / 26 %, kr-vs-kp 32 % / 20 %,
-  horse-colic 61 % / 31 %. Only satimage has a density structure DBSCAN can use.
-- **Metric:** similar quality on satimage (Manhattan best, ARI 0.344). On kr-vs-kp the three metrics give the
-  same clustering, because each one is a monotone function of the number of differing attributes.
-- **`algorithm`:** does not change the labels (except a few boundary points on kr-vs-kp with ball_tree, caused by
-  integer distances equal to eps), only the time: with 36–73 dimensions the trees are 5–30× slower than brute
-  force, and `auto` picks brute force.
-- **Best by ARI:** satimage Manhattan eps = 8, min_samples = 10 (ARI 0.344, 5 clusters, 18 % noise);
-  horse-colic Manhattan eps = 8, min_samples = 5 (0.122, but 69 % noise); kr-vs-kp 0.023 (31 clusters).
-- **Limitations:** eps is a distance and does not transfer between data sets or encodings; a single density
-  level; on one-hot data eps becomes "number of differing attributes".
+- **Experimental setup:** We evaluated DBSCAN using Euclidean, Manhattan and Cosine distance alongside all four
+  scikit-learn search algorithms (`auto`, `ball_tree`, `kd_tree` and `brute`; Cosine only supports `brute` because
+  it does not satisfy the triangle inequality). For `min_samples`, we tested values between 3 and 20 depending on
+  the dataset size, and selected an `eps` grid for each dataset and metric from the 5-NN distance curves
+  (`k_distance_plots.png`), giving 108 runs per dataset.
+- **Effect of `eps` and `min_samples`:** Clustering behaviour is driven almost entirely by these two parameters
+  (`sensitivity_<dataset>.png`). Small `eps` values mark most observations as noise and split the remainder into
+  small fragments, while large `eps` values merge nearly everything into 1–2 clusters. Raising `min_samples` shifts
+  these transitions toward higher noise ratios. Only a narrow band produces meaningful groups—for example, on
+  satimage with Euclidean distance and `min_samples=10`, ARI jumps from 0.02 (`eps=1.0`) to 0.31 (`eps=1.5`) and
+  drops back to 0.10 (`eps=2.0`).
+- **Degenerate runs:** Configurations producing ≤ 1 cluster or > 50 % noise are common across the grid (satimage
+  4 % / 26 %, kr-vs-kp 32 % / 20 %, horse-colic 61 % / 31 %), showing that only satimage has a clear density gap
+  that DBSCAN can exploit.
+- **Effect of metric:** On satimage, all three metrics achieve similar performance, with Manhattan slightly ahead
+  (ARI 0.344). On kr-vs-kp, all three produce identical partitions because in one-hot space each distance is a
+  monotone function of the number of differing attributes.
+- **Effect of `algorithm`:** Changing the search structure does not alter the clusters (apart from a few boundary
+  points on kr-vs-kp with `ball_tree` due to floating-point rounding on integer distances), only execution speed: in
+  36–73 dimensions, tree methods are 5–30× slower than `brute`, and `auto` selects brute force.
+- **Best configurations (by ARI):** satimage Manhattan `eps=8`, `min_samples=10` (ARI 0.344, 5 clusters, 18 % noise);
+  horse-colic Manhattan `eps=8`, `min_samples=5` (ARI 0.122, though with 69 % noise); kr-vs-kp ARI 0.023 (31 clusters).
+- **Limitations:** `eps` depends directly on the distance scale and does not transfer across datasets or encodings;
+  DBSCAN also assumes a single global density threshold, and on one-hot data `eps` reduces to counting differing
+  attributes.
 
 ### 4.2 BIRCH (sklearn)
 - **Parameters tested:** threshold ∈ {0.5, 1, 2, 3, 4, 5}, branching_factor B ∈ {10, 50, 100}, n_clusters
@@ -124,11 +133,10 @@ Details in `analysis_kmeans.md`.
   previous centroid; stops when the centroids do not change or after 100 iterations (never reached in the grid,
   once in the 20-seed experiment). The
   assignment loops over the points in Python (≈ 20 ms per iteration on satimage).
-- **K-Means++ (`src/kmeans_plusplus.py`, Arthur & Vassilvitskii 2007):** D² seeding (each new centroid drawn with
-  probability proportional to the squared distance to the closest centroid already chosen; basic one-candidate
-  version), then the same Lloyd iterations, vectorised. It addresses the *centroid definition* issue of the
-  statement. Started from the same centroids, both implementations reach the same SSE with the same iterations
-  in all 18 data set × k cases, so their quality differences come only from the seeding.
+
+- **K-Means++ (`src/kmeans_plusplus.py`, Arthur & Vassilvitskii 2007):** We implemented K-Means++ to improve the way the initial centroids are selected. 
+  The first centroid is chosen randomly from the data. Each remaining centroid is selected with a probability proportional to its squared distance from the nearest previously selected centroid. This gives points that are farther away a higher chance of being selected. After initialisation, the algorithm follows the same Lloyd iterations as standard K-Means, using NumPy vectorisation. To verify the implementations, we started both algorithms with the same initial centroids. In all 18 tested combinations, both algorithms produced the same final SSE and required the same number of iterations. This confirms that the observed differences in clustering quality come from the initialisation method.
+
 - **Parameters tested:** k ∈ {2, 3, 4, 6, 8, 10} for K-Means and k = 2…10 for K-Means++, max_iter = 100, 5 seeds,
   plus a 20-seed experiment on the initialisation (`kmeans_init.py`).
 - **Choice of k without labels** (`kmeans_k_selection.png`): satimage has a clear elbow and Silhouette peak at
@@ -138,33 +146,28 @@ Details in `analysis_kmeans.md`.
 - **Best by ARI:** satimage k = 6 (K-Means 0.530 ± 0.001, K-Means++ 0.506 ± 0.053), kr-vs-kp k = 4 (0.028 /
   0.030), horse-colic K-Means k = 6 (0.055), K-Means++ k = 10 (0.046). On horse-colic the differences between k are
   within the seed noise; on kr-vs-kp only k = 2 is clearly worse, and every k stays ≤ 0.030.
-- **What K-Means++ improves (20 seeds, 18 data set × k settings):**
-  - The starting point: lower initial SSE in 17 of 18 settings, by 22–26 % on satimage (k ≥ 3, except 17.5 % at
-    k = 4) but at most 5.6 % on the one-hot data sets. On one-hot data D² sampling is close to uniform: the 10 %
-    farthest points get 15–17 % of the probability against 29 % on satimage (10 % would be uniform), which is
-    consistent with the small gain (not tested as a cause).
-  - Slightly faster convergence: fewer iterations in 15 of 18 settings (about 6–10 % on average per data set;
-    per setting mostly within the noise).
-  - Not consistently the final result: more seeds reach the best minimum in 9 of 18 settings (7 worse), higher
-    mean ARI in 7 of 18 (differences ≤ 0.017). The effect goes both ways: on satimage k = 10 K-Means++ reaches the
-    best minimum in 11 of 20 seeds against 5 and has a higher ARI (0.458 vs 0.441); on satimage k = 6 all 20
-    K-Means seeds reach essentially the same minimum, while 3 of 20 K-Means++ seeds end in worse ones
-    (SSE +14–17 %, one with ARI 0.411).
-  - The 10× speed difference (0.06 vs 0.45 s on satimage) comes from the vectorised implementation, not from the
-    seeding.
-- **Limitations:** k must be given (and the label-free criteria are only clear on satimage); local minima
-  depending on the seed (on one-hot data with k ≥ 3–4 almost every seed ends in a different one); squared Euclidean distance
-  assumes compact spherical clusters and is sensitive to outliers; on one-hot data the centroid is a vector of
-  category frequencies, not a category.
+
+- **What K-Means++ improves (20 seeds, 18 data set × k settings):**   
+  - Initial centroid selection: We found that K-Means++ achieved a lower initial SSE in 17 out of 18 settings. The improvement was more noticeable on satimage,
+    where the initial SSE decreased by 22–26% for k ≥ 3, except at k = 4, where it decreased by 17.5%. On the one-hot encoded data sets, the improvement was at most 5.6%. The 10% farthest points received 29% of the sampling probability on satimage, compared with 15–17% on the one-hot data sets. This may help explain the smaller improvement, although we did not test this directly.
+  - Convergence: K-Means++ required fewer iterations in 15 out of 18 settings. On average, the number of iterations decreased by approximately 6–10% across
+    the three data sets. However, the differences for individual settings were generally small compared with the variation between runs.
+  - Clustering quality and stability: A better starting point did not always produce better final clusters. K-Means++ reached the best minimum more 
+    frequently in 9 out of 18 settings and less frequently in 7. It also achieved a higher mean ARI in 7 settings, with differences no greater than 0.017. For example, on satimage with k = 10, K-Means++ reached the best minimum in 11 out of 20 runs, compared with 5 for standard K-Means. Its ARI was also higher (0.458 compared with 0.441). However, with k = 6, all 20 standard K-Means runs reached approximately the same minimum, while 3 K-Means++ runs produced worse results, with SSE values 14–17% higher and one ARI of 0.411.
+  - Execution time: On satimage, K-Means++ took approximately 0.06 seconds, compared with 0.45 seconds for standard K-Means. 
+    The approximately 10× improvement in execution time per iteration comes from NumPy vectorisation rather than the centroid initialisation method itself.
+
+- **Limitations:** Both algorithms require the number of clusters (k) to be specified in advance. In our experiments, 
+  the elbow and Silhouette methods provided a clear choice only for satimage. The final results also depend on the initial centroids, particularly for the one-hot encoded data sets, where different seeds often lead to different local minima for k ≥ 3–4. Another limitation is that squared Euclidean distance favours compact, spherical clusters and is sensitive to outliers. For categorical data represented using one-hot encoding, the centroids represent category frequencies rather than actual categories.
 
 ### 4.4 Confusion matrices (`<dataset>_kmeans_plusplus_confusion.png`, `clarans_confusion.png`)
-K-Means++ with the label-free k (seed 0):
-- satimage, k = 3: one cluster is cotton crop (609 of its 615 points); another groups red soil (1,034), grey
-  soil (1,346) and part of damp grey soil (299); the third groups very damp grey soil (1,374), stubble (639), part of red soil (498) and damp grey
-  soil (327). With 3 clusters the classes are merged by spectral similarity.
-- kr-vs-kp, k = 2: both clusters contain both classes in almost the same proportion (767/875 and 760/794), so the
-  partition carries no information about the class.
-- horse-colic, k = 2: one cluster is 82 % surgical (113 of 138); the other is mixed (119 yes, 111 no).
+We generated confusion matrices for K-Means++ using the number of clusters selected without class labels and seed 0.
+- satimage (k = 3): One cluster contains almost all the cotton crop samples (609 out of 615). The second cluster mainly contains red soil (1,034), 
+  grey soil (1,346) and some damp grey soil (299). The third cluster contains very damp grey soil (1,374), vegetation stubble (639), red soil (498) and damp grey soil (327). These results suggest that the algorithm groups several classes together based on their spectral similarities.
+- kr-vs-kp (k = 2): Both clusters contain a similar mixture of the two classes (767/875 and 760/794). Although the selected number of 
+  clusters matches the number of actual classes, the algorithm does not successfully separate them.
+- horse-colic (k = 2): The first cluster mainly contains surgical cases (113 out of 138, approximately 82%). However, 
+  the second cluster contains an almost equal mixture of surgical and non-surgical cases (119 and 111). This shows that the clustering only partially reflects the original classes.
 
 CLARANS with its final setting and the k with the best ARI (seed 0; `clarans_confusion.png`,
 `clarans_confusion.csv`):
@@ -197,27 +200,33 @@ CLARANS with its final setting and the k with the best ARI (seed 0; `clarans_con
   neighbour examined; one-hot attributes are treated as 0/1 coordinates.
 
 ### 4.6 Fuzzy C-Means (own)
-- **Algorithm (Bezdek 1981):** memberships u_ij ∈ [0, 1] that sum to 1 per point; alternate the weighted-mean
-  update of the centers and the membership update until max |ΔU| < tol. Hard labels = highest membership.
-- **Representation:** standard FCM on the same numerical representation as K-Means (squared Euclidean distance,
-  for which the weighted-mean update is exact). We also record fuzzy validity indices without labels: PC, PE,
-  Xie–Beni and the minimum distance between centers.
-- **Parameters tested:** C ∈ {2, 3, 4, 6, 8, 10}, m ∈ {1.1, 1.2, 1.3, 1.5, 2, 3}, init ∈ {random memberships,
-  random centers}, tol ∈ {1e-3, 1e-5}, max_iter = 300, 5 seeds (720 runs per data set).
-- **Main finding: collapse in high dimensions.** On kr-vs-kp (73 dimensions) and horse-colic (62), m ≥ 1.5 (and
-  often m = 1.3) puts all the centers on the data mean with u_ij = 1/C. On satimage (36) no setting collapses.
-  This is a known property of FCM (Winkler et al. 2011); only m ≤ 1.2–1.3 works there, and then FCM is almost
-  hard K-Means (PC > 0.8). Collapsed runs still produce argmax labels with a misleading ARI, so they are
-  excluded.
-- **Choice of C and m:** satimage C = 6, m = 2 by ARI (0.533 ± 0.000); without labels, Silhouette and Xie–Beni
-  prefer C = 3. kr-vs-kp C = 4, m = 1.1 (0.029). horse-colic C = 3, m = 1.3 (0.108, partially collapsed: two of
-  the three centers merge); the best non-collapsed one is C = 2, m = 1.3 (0.085). PC and PE always favour small C,
-  so they are only used to compare m and detect collapse.
-- **Initialisation and stopping:** both initialisations reach the same objective and ARI; the std over seeds is
-  ≈ 0 for most settings (FCM is much less sensitive to the start than K-Means). tol = 1e-3 halves the iterations
-  with the same ARI for m ≤ 2, but hides the collapse; final tol = 1e-5.
-- **Limitations:** spherical clusters like K-Means; collapse makes the textbook m = 2 unusable on one-hot data;
-  centers are category frequencies on nominal data (a fuzzy k-prototypes would suit horse-colic better).
+- **Algorithm and representation (`src/fuzzy_cmeans.py`):** We implemented standard Fuzzy C-Means (Bezdek, 1981),
+  where each observation has membership degrees $u_{ij} \in [0, 1]$ summing to 1 across clusters. The algorithm
+  alternates weighted-mean center updates and membership updates until $\max |\Delta U| < \text{tol}$, taking the
+  highest membership (`argmax`) as the hard label. We ran it on the same standardised numerical and one-hot encoded
+  representation used for K-Means using squared Euclidean distance (for which the weighted-mean update is exact),
+  and recorded label-free fuzzy validity indices (PC, PE, Xie–Beni and minimum center separation).
+- **Experimental setup:** We tested $C \in \{2, 3, 4, 6, 8, 10\}$, $m \in \{1.1, 1.2, 1.3, 1.5, 2, 3\}$, both
+  initialisations (random memberships and random centers), `tol` $\in \{10^{-3}, 10^{-5}\}$, `max_iter=300` and
+  5 seeds, giving 720 runs per dataset.
+- **High-dimensional center collapse:** On kr-vs-kp (73 dimensions) and horse-colic (62 dimensions), $m \ge 1.5$
+  (and often $m = 1.3$) pulls all centers onto the dataset mean with uniform memberships $u_{ij} = 1/C$, whereas
+  no configuration collapses on satimage (36 dimensions). This is a known property of FCM in high dimensions
+  (Winkler et al., 2011); only $m \le 1.2$–$1.3$ preserves distinct clusters on the one-hot data, at which point
+  FCM behaves almost like hard K-Means ($\text{PC} > 0.8$). Because collapsed runs still yield arbitrary `argmax`
+  labels with misleading ARI, they are excluded from the best-configuration summary.
+- **Choice of $C$ and $m$:** On satimage, ARI selects $C = 6, m = 2$ ($0.533 \pm 0.000$), while Silhouette and
+  Xie–Beni prefer $C = 3$ without labels. On kr-vs-kp, the highest ARI is at $C = 4, m = 1.1$ (0.029). On
+  horse-colic, $C = 3, m = 1.3$ reaches ARI 0.108 (partially collapsed: two of the three centers coincide), while
+  the best non-collapsed run is $C = 2, m = 1.3$ (0.085). Because PC and PE decrease monotonically with $C$, we
+  only used them to compare $m$ at fixed $C$ and to detect collapse.
+- **Initialisation and stopping criterion:** Both initialisations converge to the same objective and ARI, with
+  near-zero standard deviation across seeds, showing lower sensitivity to starting points than K-Means. Setting
+  `tol=1e-3` halves the iteration count with similar ARI for $m \le 2$, but hides center collapse on the
+  high-dimensional datasets, so we kept `tol=1e-5` as the final setting.
+- **Limitations:** Standard FCM assumes spherical clusters of similar size, suffers from center collapse at the
+  default $m = 2$ on high-dimensional one-hot data, and produces centers made of category frequencies rather than
+  actual categories (a fuzzy k-prototypes variant would be better suited to horse-colic).
 
 ## 5. Comparison of the algorithms
 
@@ -350,14 +359,14 @@ machine, so only larger differences and the trends are meaningful.
 | Best algorithm for categorical / numerical / mixed data? | Numerical: BIRCH (partitional methods close). Mixed: CLARANS. Categorical: none recovers the class. | 5.6 |
 | Differences between algorithms; which gives more insight? | Density (DBSCAN) needs a density gap; BIRCH depends on a radius; partitional methods need k; FCM gives memberships but collapses in high d. | 4, 5.6 |
 | Experimental setup of each algorithm? | Same preprocessing and metrics, grid search, 5 seeds for the random ones. | 3, 4 |
-| Which k produced the best results? | By ARI: satimage 6 (BIRCH 8); kr-vs-kp 2–6 and horse-colic 2–10 depending on the algorithm, all with low ARI. Without labels (Silhouette): 3 / 2 / 2. | 4.3, 5.4 |
+| Which k produced the best results? | Based on ARI, k = 6 gave the best results for the K-Means family on satimage, while BIRCH achieved its best result at k = 8. For kr-vs-kp, the best k varied between 2 and 6, and for horse-colic between 2 and 10, depending on the algorithm, although the ARI values remained low. When selecting k without class labels, we chose 3 for satimage and 2 for both kr-vs-kp and horse-colic. | 4.3, 5.4 |
 | Most influential parameters? | DBSCAN eps; BIRCH threshold; K-Means family and CLARANS k; FCM m (collapse) and C. | 4 |
 | Systematic procedure? | Grid search, elbow and Silhouette for k, 5-seed stability, k-distance plot for eps. | 3, 4 |
 | Sensitivity to the main parameters? | High for eps and threshold (narrow useful band), high for m on one-hot data, low for B, `algorithm`, init and tol. | 4 |
 | Same parameters for all data sets? | No for DBSCAN, BIRCH (distances depend on d and encoding) and FCM (m = 2 collapses on one-hot data); CLARANS search parameters can be shared. | 4.1, 4.2, 4.6 |
 | Best configuration per algorithm? | Table of 5.1. | 5.1 |
-| What does the improved K-Means improve? Better results? | A better starting point (lower initial SSE in 17/18 settings, much more on satimage than on one-hot data) and about 6–10 % fewer iterations; not consistently better final minima or clusters (better at satimage k = 10, worse at k = 6). | 4.3 |
-| Do the validation metrics agree? | No, not even the external ones on the setting. | 5.3 |
+| What does the improved K-Means improve? Better results? | Our experiments showed that the main advantage of K-Means++ is better initial centroid selection. It reduced the initial SSE in 17 out of 18 settings and required approximately 6–10% fewer iterations on average across the data sets. However, better initialisation did not always lead to better final clustering quality or stability. For example, it performed better on satimage with k = 10 but worse with k = 6. | 4.3 |
+| Do the validation metrics agree? | No. Different validation metrics evaluate different aspects of clustering quality. Even the external metrics sometimes favour different parameter settings, so we considered several metrics rather than relying on a single one. | 5.3 |
 | Agreement with the known classes / domain? | satimage yes (cotton and grey soil recovered; damp/very damp grey soil and stubble mixed); horse-colic weakly; kr-vs-kp no. | 4.4, 5.1 |
 | Execution time vs observations, attributes, clusters? | About linear in n; weak in d (≤ 36); grows with k except BIRCH. | 5.5 |
 | FCM: optimisation of C? | Grid of 6 C values × 6 m; best C = 6 (satimage), 4 (kr-vs-kp), 2–3 (horse-colic); Silhouette/XB prefer 3 on satimage. | 4.6 |

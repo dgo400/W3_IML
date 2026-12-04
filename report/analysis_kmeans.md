@@ -24,26 +24,22 @@ and `results/comparison_agreement.csv`. Same preprocessing and metrics as every 
   dominates the time.
 
 ### 1.2 K-Means++ (`src/kmeans_plusplus.py`)
-- **Seeding (Arthur & Vassilvitskii, 2007):** the first centroid is a random data point; every next centroid is a
-  data point drawn with probability proportional to D(x)², the squared distance from x to the closest centroid
-  chosen so far. Points far from the current centroids are more likely to be chosen, so the initial centroids
-  tend to fall in different groups. This addresses the "centroid definition" issue of the statement.
-- This is the basic version (one candidate per step). The greedy variant used, for example, by scikit-learn
-  tries several candidates per step and keeps the best; we did not implement it.
-- **Lloyd iterations:** the same as K-Means, vectorised with NumPy (all point–centroid distances in one
-  operation), with the same empty-cluster rule. It stops when the centroids move less than a tolerance
-  (`np.allclose`, rtol = 1e-5) or after 100 iterations (never reached; maximum 97).
-- **Check that only the seeding differs.** Started from the same K-Means++ centroids (seed 0), our K-Means loop and
-  the K-Means++ loop reach the same SSE (relative difference ≤ 2·10⁻¹⁶) with the same number of iterations in all
-  18 data set × k combinations (`kmeans_init.py`, `results/kmeans_init_check.csv`). So every quality difference between the two algorithms below
-  comes from the initialisation, and every time difference from the implementation.
+- Initialisation: We implemented K-Means++ following Arthur and Vassilvitskii (2007). The first centroid is selected randomly from the data. 
+  Each subsequent centroid is selected with a probability proportional to the squared distance D(x)² from its nearest existing centroid. This increases the chance of selecting centroids that are spread across the data.
+- Implementation choice: We used the basic K-Means++ approach, which selects one candidate at each step. 
+  We did not implement the greedy version used by scikit-learn, which considers several candidates before selecting a centroid.
+- Lloyd iterations: After selecting the initial centroids, the algorithm follows the same steps as standard K-Means. 
+  We used NumPy vectorisation to calculate the distances more efficiently. Empty clusters retain their previous centroids. The algorithm stops when the centroids converge within the tolerance (np.allclose, rtol = 1e-5) or after 100 iterations. The highest number of iterations observed in the grid was 97.
+- Implementation verification: To make sure the comparison was fair, we tested both implementations using the same initial centroids (seed 0). 
+  Across all 18 combinations of data sets and k values, both implementations produced the same final SSE, within numerical precision (relative difference ≤ 2·10⁻¹⁶), and required the same number of iterations. These results support that the differences in clustering quality come from the initialisation method, while the large difference in time per iteration comes from vectorisation.
 
 ## 2. Setup
-- k ∈ {2, 3, 4, 6, 8, 10} for K-Means and k = 2…10 for K-Means++, max_iter = 100, seeds 0–4 (grid runs).
-- To compare the initialisations with more statistical weight, `kmeans_init.py` repeats both algorithms with
-  20 seeds for k ∈ {2, 3, 4, 6, 8, 10} and records the SSE of the initial centroids (before any iteration), the
-  final SSE, the iterations and the ARI. A run "reaches the best minimum" if its final SSE is within 0.1 % of the
-  lowest SSE found by any run of either algorithm for that data set and k.
+- For standard K-Means, we tested k ∈ {2, 3, 4, 6, 8, 10}. For K-Means++, we tested every value of k from 2 to 10. Both algorithms used a 
+  maximum of 100 iterations and five random seeds (0–4).
+- To better understand the effect of centroid initialisation, we conducted an additional experiment using 20 seeds for both algorithms, 
+  with k ∈ {2, 3, 4, 6, 8, 10}. We recorded the initial SSE before the first iteration, the final SSE, the number of iterations and the ARI.
+- We considered a run to have reached the best minimum when its final SSE was within 0.1% of the lowest SSE obtained by either algorithm 
+  for the same data set and k value. This allowed us to compare how consistently both initialisation methods reached good solutions.
 
 ## 3. Choice of k — Figures `kmeans_k_selection.png`, `kmeans_plusplus_k_selection.png`
 
@@ -55,18 +51,12 @@ Label-free criteria (mean over 5 seeds) next to the k with the best ARI:
 | kr-vs-kp | 2 | 6 / 5 | 2 (0.112 / 0.115) | 4 (0.028) / 4 (0.030) |
 | horse-colic | 2 | 6 / 6 | 2 (0.141 / 0.135) | 6 (0.055) / 10 (0.046) |
 
-- **satimage has a clear elbow at k = 3.** Going from 2 to 3 clusters lowers the SSE by 75,114, and going from 3 to
-  4 only by 14,066 (5.3 times less). Silhouette also peaks at 3 (0.437) for both versions. But the classes are
-  found at k = 6: ARI 0.294 at k = 3 against 0.530 at k = 6. Three compact groups exist (section 6 shows which
-  classes they merge), and the 6 classes are a finer split of them.
-- **kr-vs-kp and horse-colic have no elbow.** The SSE decreases smoothly without a distinct bend: on kr-vs-kp
-  the third cluster saves 1,958 and the fourth 1,207 (1.6 times less, against 5.3 on satimage); on horse-colic
-  the fourth cluster saves about as much as the third (314 vs 263). The chord method of `plot_k_selection.py` always returns some k, so the "elbows" at
-  5–6 are not evidence of structure. Silhouette is highest at k = 2, but low (0.11–0.14), which also points to
-  weak cluster structure.
-- **Conclusion:** without labels we would choose k = 3 on satimage and k = 2 on the other two (this is what the
-  scripts select, `kmeans*_selected_k.csv`). That choice is well supported on satimage (elbow and Silhouette
-  agree) and weakly supported on the one-hot data sets (no elbow, low Silhouette).
+- **satimage:** Both the elbow method and Silhouette suggest k = 3. Increasing k from 2 to 3 reduces the SSE by 75,114, 
+  while increasing it from 3 to 4 reduces it by only 14,066. Silhouette also reaches its highest value of 0.437 at k = 3 for both algorithms. However, the highest ARI is obtained at k = 6, suggesting that the three compact clusters combine some of the original six classes.
+- **kr-vs-kp and horse-colic:** We did not observe a clear elbow in either data set because the SSE decreases gradually as k increases. 
+  On kr-vs-kp, the SSE reductions are 1,958 and 1,207 when adding the third and fourth clusters. On horse-colic, the corresponding reductions are 263 and 314. Although the chord method identifies an elbow around k = 5–6, this does not necessarily indicate a clear cluster structure. Silhouette favours k = 2, but its values remain low (0.11–0.14).
+- **Conclusion:** Based on the results obtained without class labels, we selected k = 3 for satimage and k = 2 for both kr-vs-kp and horse-colic. 
+  We have more confidence in the satimage selection because both methods agree and the Silhouette score is considerably higher.
 
 ## 4. Effect of k on the quality (K-Means, mean over 5 seeds)
 
@@ -175,11 +165,9 @@ suggest that K-Means++ is less stable than K-Means at this k, but 3 bad runs out
 2.1 ms vs 20.6 ms per iteration. This 10× difference comes from the vectorised assignment, not from the seeding.
 The seeding itself costs k passes over the data, O(n·k·d), about the cost of one Lloyd iteration.
 
-**Answer to the statement ("which aspects do the improvements enhance most effectively? do they lead to better
-results?").** K-Means++ improves the starting point, clearly on numerical data with group structure (satimage)
-and very little on one-hot data, and saves about 6–10 % of the iterations. It does not lead to consistently better
-results on our data sets: the final SSE, the ARI and the stability are better in some settings (satimage k = 10)
-and worse in others (satimage k = 6), and equal within the noise in most.
+**Answer to the statement: ("which aspects do the improvements enhance most effectively? do they lead to better results?").** Our experiments show that the 
+  main benefit of K-Means++ is its improved selection of initial centroids. This improvement is more noticeable on satimage than on the one-hot encoded data sets. We also observed a reduction of approximately 6–10% in the average number of iterations.
+  However, better initial centroids do not guarantee better final clusters. For example, K-Means++ performed better on satimage with k = 10, but standard K-Means was more stable with k = 6. Therefore, we conclude that K-Means++ provides a better starting point and generally requires fewer iterations, but does not consistently improve final clustering quality or stability.
 
 ## 6. Agreement with the classes — Figures `<dataset>_kmeans_plusplus_confusion.png`
 K-Means++ with the label-free k (seed 0):
@@ -194,15 +182,14 @@ K-Means++ with the label-free k (seed 0):
   (`comparison_agreement.csv`).
 
 ## 7. Limitations
-- k must be given, and the label-free criteria only support a clear choice on satimage.
-- The result is a local minimum that depends on the initialisation; on the one-hot data with k ≥ 3–4 almost every
-  seed ends in a different minimum.
-- Squared Euclidean distance assumes compact, spherical clusters of similar size and gives large weight to
-  outliers.
-- On one-hot data a centroid is a vector of category frequencies, not a category, and the distance only counts
-  differing attributes; the K-Means family cannot find the kr-vs-kp classes in this representation.
-- Our K-Means is about 10× slower than it needs to be because of the Python loop; the algorithm itself is not
-  slower than K-Means++.
+- Both algorithms require the number of clusters to be specified in advance. In our experiments, 
+  the elbow and Silhouette methods provided a clear choice only for satimage.
+- The final solution depends on the initial centroids. For the one-hot encoded data sets, almost every seed leads to a different local minimum when k ≥ 3–4.
+- Squared Euclidean distance favours compact, spherical clusters of similar sizes and is sensitive to outliers.
+- For one-hot encoded data, the centroids represent category frequencies rather than actual categories. 
+  This representation limits the ability of both algorithms to recover the original classes in kr-vs-kp.
+- Our K-Means++ implementation is approximately 10 times faster per iteration because it uses NumPy vectorisation instead of Python loops. 
+  This is an implementation advantage rather than an improvement caused by centroid initialisation.
 
 ## 8. Answers to the questions of the statement (K-Means family)
 - **Which k produced the best results?** By ARI: k = 6 on satimage (the number of classes), k = 4 on kr-vs-kp and
