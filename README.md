@@ -1,8 +1,8 @@
 # Work 3 - IML: Clustering and visualization
 
 This project applies and compares clustering algorithms on three .arff files:
-DBSCAN and BIRCH from sklearn, plus our own K-Means, improved K-Means,
-PAM/CLARA/CLARANS/K-Prototypes and Fuzzy C-Means. It also includes validation
+DBSCAN and BIRCH from sklearn, plus our own K-Means, K-Means++ (improved K-Means),
+CLARANS and Fuzzy C-Means. It also includes validation
 metrics and dimensionality reduction (our own PCA, plus sklearn PCA and Isomap) for visualization.
 
 ## Project structure
@@ -11,6 +11,8 @@ metrics and dimensionality reduction (our own PCA, plus sklearn PCA and Isomap) 
 W3_IML/
 ├── data/              # .arff datasets
 ├── src/               # Python code (parser.py, ...)
+├── results/           # CSVs and figures/ written by the scripts
+├── report/            # final report
 ├── requirements.txt
 └── pyproject.toml
 ```
