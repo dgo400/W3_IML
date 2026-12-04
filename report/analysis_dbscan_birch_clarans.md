@@ -30,27 +30,18 @@ mode imputation and one-hot encoding. After encoding the dimensions are 36 (sati
 ## 2. DBSCAN (sklearn)
 
 ### 2.1 Setup
-- Metrics: Euclidean, Manhattan and Cosine.
-- `algorithm`: `auto`, `ball_tree`, `kd_tree` and `brute`. Cosine is not a true metric (it does not satisfy the
-  triangle inequality), so it is only valid with `brute`.
-- `min_samples`: {3, 5, 10} for kr-vs-kp, {3, 5, 8} for horse-colic and {5, 10, 20} for satimage, which is larger.
-- `eps` grid for each dataset and metric, chosen from the 5-NN distance curve (Figure `k_distance_plots.png`).
-  For satimage the 5-NN distance quantiles (50 %–95 %) are 1.3–2.4 for Euclidean, 5.9–11.2 for Manhattan and
-  0.03–0.15 for Cosine, giving the grids {1.0, 1.5, 2.0, 2.5}, {4, 6, 8, 10} and {0.03, 0.05, 0.08, 0.12}.
+We ran DBSCAN from scikit-learn using three distance metrics: Euclidean, Manhattan and Cosine. For the nearest-neighbour search `algorithm` parameter, we tested `auto`, `ball_tree`, `kd_tree` and `brute`. Because Cosine distance is not a true metric (it does not satisfy the triangle inequality), scikit-learn does not support tree structures for it and only allows `brute`.
 
-108 runs per data set (`results/dbscan_results.csv`).
+For `min_samples`, we tested {3, 5, 10} on kr-vs-kp, {3, 5, 8} on horse-colic and {5, 10, 20} on the larger satimage dataset. To choose suitable `eps` values instead of guessing blindly, we inspected the 5-NN distance curves shown in `k_distance_plots.png`. On satimage, for example, the 50%–95% quantiles of the 5-NN distances are 1.3–2.4 for Euclidean, 5.9–11.2 for Manhattan and 0.03–0.15 for Cosine, which led us to the grids {1.0, 1.5, 2.0, 2.5}, {4, 6, 8, 10} and {0.03, 0.05, 0.08, 0.12}. In total, this produced 108 runs per data set (`results/dbscan_results.csv`).
 
 ### 2.2 Effect of eps and min_samples
-Figures `sensitivity_satimage.png`, `sensitivity_kr-vs-kp.png` and `sensitivity_horse-colic.png` show the same
-pattern for all three metrics:
-- A small `eps` labels most points as noise and splits the rest into many small clusters. For satimage with
-  Euclidean distance, eps=1.0 gives 79–93 % noise.
-- A large `eps` merges everything into one or two clusters with little noise (eps=2.5: 2–3 clusters, 2–6 % noise).
-- Increasing `min_samples` moves these curves to the right: more noise and fewer clusters for the same `eps`.
-- The useful region is narrow. On satimage ARI goes from 0.02 (eps=1.0) to 0.31 (eps=1.5) and back down to 0.10
-  (eps=2.0) with Euclidean distance and min_samples=10. Small changes of `eps` change the result completely.
+As shown in `sensitivity_satimage.png`, `sensitivity_kr-vs-kp.png` and `sensitivity_horse-colic.png`, all three metrics follow a similar pattern when varying `eps` and `min_samples`:
+- When `eps` is too small, most observations are labelled as noise and the remaining points break into many tiny clusters. On satimage with Euclidean distance, setting `eps=1.0` marks 79–93 % of the data as noise.
+- When `eps` is too large, points merge into one or two large clusters with very little noise. For instance, at `eps=2.5` on satimage, we get only 2–3 clusters and 2–6 % noise.
+- Increasing `min_samples` makes the density condition stricter, shifting the curves toward higher noise ratios and fewer clusters at any given `eps`.
+- The useful parameter window is narrow, so small adjustments to `eps` noticeably change the clustering. On satimage with Euclidean distance and `min_samples=10`, ARI rises from 0.02 (`eps=1.0`) to 0.31 (`eps=1.5`) and drops back to 0.10 (`eps=2.0`).
 
-How often a configuration is degenerate (≤ 1 cluster, or more than 50 % noise):
+Across the grid, degenerate runs (producing ≤ 1 cluster or marking more than 50 % of points as noise) occurred frequently:
 
 | Data set | runs with ≤ 1 cluster | runs with > 50 % noise |
 |---|---|---|
@@ -58,11 +49,10 @@ How often a configuration is degenerate (≤ 1 cluster, or more than 50 % noise)
 | kr-vs-kp | 32 % | 20 % |
 | horse-colic | 61 % | 31 % |
 
-DBSCAN finds a density gap in satimage only. In horse-colic (368 points, 62 dimensions) the density is too low
-and too uniform: most settings produce either one cluster or mostly noise.
+These numbers show that DBSCAN only finds a useful density gap in satimage. On horse-colic (368 instances in 62 dimensions), the points are too sparse and evenly spread, so almost every setting either collapses into a single cluster or marks most observations as noise.
 
 ### 2.3 Effect of the distance metric
-Best configuration by ARI for each metric (`auto`/`brute`):
+The table below lists the best configuration by ARI for each metric (`auto`/`brute`):
 
 | Data set | Metric | eps | min_samples | clusters | noise | ARI | Silhouette | F-measure |
 |---|---|---|---|---|---|---|---|---|
@@ -74,21 +64,12 @@ Best configuration by ARI for each metric (`auto`/`brute`):
 | horse-colic | Manhattan | 8.0 | 5 | 2 | 69 % | **0.122** | 0.260 | 0.676 |
 | horse-colic | Cosine | 0.22 | 5 | 5 | 62 % | 0.112 | 0.279 | 0.665 |
 
-- On satimage the three metrics give similar quality. Manhattan is slightly better, which agrees with the general
-  observation that L1 is more robust than L2 in higher dimensions.
-- On kr-vs-kp the three metrics give **exactly the same clustering**. After one-hot encoding every row has
-  exactly 36 ones, so with *m* differing attributes the distances are Euclidean √(2m), Manhattan 2m and Cosine
-  m/36. They are monotone functions of the same quantity, so eps=1.8 (Euclidean), 2.0 (Manhattan) and 0.03
-  (Cosine) all mean "at most one differing attribute". For purely nominal data the choice of metric is irrelevant
-  and only `eps` matters.
+On satimage, all three metrics yield comparable results, with Manhattan slightly ahead (ARI 0.344), which is consistent with L1 distance being less affected by higher dimensionality than L2. On kr-vs-kp, all three metrics produce the exact same clusters. Because every row in the one-hot encoded table has exactly 36 ones, two instances differing in *m* attributes always have Euclidean distance √(2m), Manhattan distance 2m and Cosine distance m/36. Since all three are strictly increasing functions of *m*, thresholds like `eps=1.8` (Euclidean), `2.0` (Manhattan) and `0.03` (Cosine) all correspond to allowing at most one differing attribute. Therefore, on purely nominal data, the metric choice does not change the partitions and only scaling `eps` matters.
 
 ### 2.4 Effect of the `algorithm` parameter
-`algorithm` only selects the nearest-neighbour search structure, so in theory it never changes the labels. In our
-runs the labels are identical, with one exception: kr-vs-kp + Manhattan + `ball_tree`, where 1–8 points change.
-There the distances are exact integers (2m) that coincide with `eps`, and the boundary test `d ≤ eps` is decided
-by floating-point rounding differently in the tree.
+In theory, changing `algorithm` should not alter the clusters because it only changes how nearest neighbours are looked up. In our experiments, the partitions were identical across algorithms except on kr-vs-kp with Manhattan distance and `ball_tree`, where 1 to 8 boundary points switched clusters. In that case, distances are exact integers (`2m`) that land directly on `eps`, so tiny floating-point rounding differences in the tree determine whether `d ≤ eps` holds.
 
-The parameter does change the runtime (mean time per run in seconds):
+However, `algorithm` has a clear impact on execution time (mean time per run in seconds):
 
 | Data set (Euclidean) | auto | brute | ball_tree | kd_tree |
 |---|---|---|---|---|
@@ -96,14 +77,10 @@ The parameter does change the runtime (mean time per run in seconds):
 | kr-vs-kp (3,196 × 73) | 0.011 | 0.010 | 0.344 | 0.297 |
 | satimage (6,435 × 36) | 0.042 | 0.038 | 0.319 | 0.587 |
 
-With 36–73 dimensions the trees cannot prune the search (curse of dimensionality) and are 5–30× slower than
-brute force, depending on the data set. `auto` correctly picks brute force in these cases.
+With 36 to 73 dimensions, spatial trees fail to prune effectively because of the curse of dimensionality, making `ball_tree` and `kd_tree` 5–30× slower than `brute`. In these high-dimensional cases, `auto` selects brute force, matching its speed.
 
 ### 2.5 Do the metrics agree?
-No. The best configuration by Silhouette is almost always a degenerate one. For example, on satimage the highest
-Silhouette (0.570) is Euclidean eps=1.0, min_samples=20, which has **93 % noise** and ARI=0.002: the few remaining
-points are very dense, so they are well separated. This is why Silhouette has to be read together with the noise
-ratio, and why we select DBSCAN configurations by ARI.
+Internal and external metrics do not agree here. Selecting by Silhouette almost always picks a degenerate configuration with heavy noise. For example, on satimage the highest Silhouette score (0.570) occurs at Euclidean `eps=1.0`, `min_samples=20`, where **93 %** of the points are marked as noise and ARI is only 0.002—the tiny fraction of remaining points form dense isolated cores, inflating Silhouette. For this reason, Silhouette scores on DBSCAN must be interpreted alongside the noise ratio, and we selected the best DBSCAN runs using ARI.
 
 ## 3. BIRCH (sklearn)
 
