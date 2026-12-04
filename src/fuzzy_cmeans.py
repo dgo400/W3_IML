@@ -37,13 +37,20 @@ class FuzzyCMeans:
         return (W.T @ X) / W.sum(axis=0)[:, None]
 
     def update_memberships(self, X, centers):
-        #A point on top of a center would give 0^(-p), so the distance is clipped.
+        # Clip squared distances to avoid division by zero when a point coincides with a center
         D2 = np.fmax(squared_distances(X, centers), 1e-12)
         inv = D2 ** (-1.0 / (self.m - 1))
         return inv / inv.sum(axis=1, keepdims=True)
 
     def fit(self, X):
         X = np.asarray(X, dtype=float)
+        if X.ndim != 2 or len(X) == 0:
+            raise ValueError("X must be a non-empty 2D array.")
+        if self.m <= 1.0:
+            raise ValueError("Fuzzy exponent m must be greater than 1.")
+        if not 1 <= self.n_clusters <= len(X):
+            raise ValueError("Invalid number of clusters.")
+
         rng = np.random.default_rng(self.seed)
         n, c = len(X), self.n_clusters
 

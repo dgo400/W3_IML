@@ -85,24 +85,31 @@ We used both internal and external validation metrics to evaluate clustering per
 ## 4. Algorithms
 
 ### 4.1 DBSCAN (sklearn)
-- **Parameters tested:** metric (Euclidean, Manhattan, Cosine), `algorithm` (auto, ball_tree, kd_tree, brute;
-  Cosine only with brute), `min_samples` (3–20 depending on the data set) and an `eps` grid per data set and
-  metric read from the 5-NN distance curves (`k_distance_plots.png`). 108 runs per data set.
-- **eps and min_samples** decide everything. A small eps gives mostly noise and many small clusters; a large eps
-  merges everything into 1–2 clusters. The useful band is narrow: satimage, Euclidean, min_samples = 10:
-  ARI 0.02 (eps = 1.0) → 0.31 (1.5) → 0.10 (2.0). Larger min_samples shifts the curves towards more noise
-  (`sensitivity_<dataset>.png`).
-- **Degenerate runs** (≤ 1 cluster or > 50 % noise) are frequent: satimage 4 % / 26 %, kr-vs-kp 32 % / 20 %,
-  horse-colic 61 % / 31 %. Only satimage has a density structure DBSCAN can use.
-- **Metric:** similar quality on satimage (Manhattan best, ARI 0.344). On kr-vs-kp the three metrics give the
-  same clustering, because each one is a monotone function of the number of differing attributes.
-- **`algorithm`:** does not change the labels (except a few boundary points on kr-vs-kp with ball_tree, caused by
-  integer distances equal to eps), only the time: with 36–73 dimensions the trees are 5–30× slower than brute
-  force, and `auto` picks brute force.
-- **Best by ARI:** satimage Manhattan eps = 8, min_samples = 10 (ARI 0.344, 5 clusters, 18 % noise);
-  horse-colic Manhattan eps = 8, min_samples = 5 (0.122, but 69 % noise); kr-vs-kp 0.023 (31 clusters).
-- **Limitations:** eps is a distance and does not transfer between data sets or encodings; a single density
-  level; on one-hot data eps becomes "number of differing attributes".
+- **Experimental setup:** We evaluated DBSCAN using Euclidean, Manhattan and Cosine distance alongside all four
+  scikit-learn search algorithms (`auto`, `ball_tree`, `kd_tree` and `brute`; Cosine only supports `brute` because
+  it does not satisfy the triangle inequality). For `min_samples`, we tested values between 3 and 20 depending on
+  the dataset size, and selected an `eps` grid for each dataset and metric from the 5-NN distance curves
+  (`k_distance_plots.png`), giving 108 runs per dataset.
+- **Effect of `eps` and `min_samples`:** Clustering behaviour is driven almost entirely by these two parameters
+  (`sensitivity_<dataset>.png`). Small `eps` values mark most observations as noise and split the remainder into
+  small fragments, while large `eps` values merge nearly everything into 1–2 clusters. Raising `min_samples` shifts
+  these transitions toward higher noise ratios. Only a narrow band produces meaningful groups—for example, on
+  satimage with Euclidean distance and `min_samples=10`, ARI jumps from 0.02 (`eps=1.0`) to 0.31 (`eps=1.5`) and
+  drops back to 0.10 (`eps=2.0`).
+- **Degenerate runs:** Configurations producing ≤ 1 cluster or > 50 % noise are common across the grid (satimage
+  4 % / 26 %, kr-vs-kp 32 % / 20 %, horse-colic 61 % / 31 %), showing that only satimage has a clear density gap
+  that DBSCAN can exploit.
+- **Effect of metric:** On satimage, all three metrics achieve similar performance, with Manhattan slightly ahead
+  (ARI 0.344). On kr-vs-kp, all three produce identical partitions because in one-hot space each distance is a
+  monotone function of the number of differing attributes.
+- **Effect of `algorithm`:** Changing the search structure does not alter the clusters (apart from a few boundary
+  points on kr-vs-kp with `ball_tree` due to floating-point rounding on integer distances), only execution speed: in
+  36–73 dimensions, tree methods are 5–30× slower than `brute`, and `auto` selects brute force.
+- **Best configurations (by ARI):** satimage Manhattan `eps=8`, `min_samples=10` (ARI 0.344, 5 clusters, 18 % noise);
+  horse-colic Manhattan `eps=8`, `min_samples=5` (ARI 0.122, though with 69 % noise); kr-vs-kp ARI 0.023 (31 clusters).
+- **Limitations:** `eps` depends directly on the distance scale and does not transfer across datasets or encodings;
+  DBSCAN also assumes a single global density threshold, and on one-hot data `eps` reduces to counting differing
+  attributes.
 
 ### 4.2 BIRCH (sklearn)
 - **Parameters tested:** threshold ∈ {0.5, 1, 2, 3, 4, 5}, branching_factor B ∈ {10, 50, 100}, n_clusters
@@ -193,27 +200,33 @@ CLARANS with its final setting and the k with the best ARI (seed 0; `clarans_con
   neighbour examined; one-hot attributes are treated as 0/1 coordinates.
 
 ### 4.6 Fuzzy C-Means (own)
-- **Algorithm (Bezdek 1981):** memberships u_ij ∈ [0, 1] that sum to 1 per point; alternate the weighted-mean
-  update of the centers and the membership update until max |ΔU| < tol. Hard labels = highest membership.
-- **Representation:** standard FCM on the same numerical representation as K-Means (squared Euclidean distance,
-  for which the weighted-mean update is exact). We also record fuzzy validity indices without labels: PC, PE,
-  Xie–Beni and the minimum distance between centers.
-- **Parameters tested:** C ∈ {2, 3, 4, 6, 8, 10}, m ∈ {1.1, 1.2, 1.3, 1.5, 2, 3}, init ∈ {random memberships,
-  random centers}, tol ∈ {1e-3, 1e-5}, max_iter = 300, 5 seeds (720 runs per data set).
-- **Main finding: collapse in high dimensions.** On kr-vs-kp (73 dimensions) and horse-colic (62), m ≥ 1.5 (and
-  often m = 1.3) puts all the centers on the data mean with u_ij = 1/C. On satimage (36) no setting collapses.
-  This is a known property of FCM (Winkler et al. 2011); only m ≤ 1.2–1.3 works there, and then FCM is almost
-  hard K-Means (PC > 0.8). Collapsed runs still produce argmax labels with a misleading ARI, so they are
-  excluded.
-- **Choice of C and m:** satimage C = 6, m = 2 by ARI (0.533 ± 0.000); without labels, Silhouette and Xie–Beni
-  prefer C = 3. kr-vs-kp C = 4, m = 1.1 (0.029). horse-colic C = 3, m = 1.3 (0.108, partially collapsed: two of
-  the three centers merge); the best non-collapsed one is C = 2, m = 1.3 (0.085). PC and PE always favour small C,
-  so they are only used to compare m and detect collapse.
-- **Initialisation and stopping:** both initialisations reach the same objective and ARI; the std over seeds is
-  ≈ 0 for most settings (FCM is much less sensitive to the start than K-Means). tol = 1e-3 halves the iterations
-  with the same ARI for m ≤ 2, but hides the collapse; final tol = 1e-5.
-- **Limitations:** spherical clusters like K-Means; collapse makes the textbook m = 2 unusable on one-hot data;
-  centers are category frequencies on nominal data (a fuzzy k-prototypes would suit horse-colic better).
+- **Algorithm and representation (`src/fuzzy_cmeans.py`):** We implemented standard Fuzzy C-Means (Bezdek, 1981),
+  where each observation has membership degrees $u_{ij} \in [0, 1]$ summing to 1 across clusters. The algorithm
+  alternates weighted-mean center updates and membership updates until $\max |\Delta U| < \text{tol}$, taking the
+  highest membership (`argmax`) as the hard label. We ran it on the same standardised numerical and one-hot encoded
+  representation used for K-Means using squared Euclidean distance (for which the weighted-mean update is exact),
+  and recorded label-free fuzzy validity indices (PC, PE, Xie–Beni and minimum center separation).
+- **Experimental setup:** We tested $C \in \{2, 3, 4, 6, 8, 10\}$, $m \in \{1.1, 1.2, 1.3, 1.5, 2, 3\}$, both
+  initialisations (random memberships and random centers), `tol` $\in \{10^{-3}, 10^{-5}\}$, `max_iter=300` and
+  5 seeds, giving 720 runs per dataset.
+- **High-dimensional center collapse:** On kr-vs-kp (73 dimensions) and horse-colic (62 dimensions), $m \ge 1.5$
+  (and often $m = 1.3$) pulls all centers onto the dataset mean with uniform memberships $u_{ij} = 1/C$, whereas
+  no configuration collapses on satimage (36 dimensions). This is a known property of FCM in high dimensions
+  (Winkler et al., 2011); only $m \le 1.2$–$1.3$ preserves distinct clusters on the one-hot data, at which point
+  FCM behaves almost like hard K-Means ($\text{PC} > 0.8$). Because collapsed runs still yield arbitrary `argmax`
+  labels with misleading ARI, they are excluded from the best-configuration summary.
+- **Choice of $C$ and $m$:** On satimage, ARI selects $C = 6, m = 2$ ($0.533 \pm 0.000$), while Silhouette and
+  Xie–Beni prefer $C = 3$ without labels. On kr-vs-kp, the highest ARI is at $C = 4, m = 1.1$ (0.029). On
+  horse-colic, $C = 3, m = 1.3$ reaches ARI 0.108 (partially collapsed: two of the three centers coincide), while
+  the best non-collapsed run is $C = 2, m = 1.3$ (0.085). Because PC and PE decrease monotonically with $C$, we
+  only used them to compare $m$ at fixed $C$ and to detect collapse.
+- **Initialisation and stopping criterion:** Both initialisations converge to the same objective and ARI, with
+  near-zero standard deviation across seeds, showing lower sensitivity to starting points than K-Means. Setting
+  `tol=1e-3` halves the iteration count with similar ARI for $m \le 2$, but hides center collapse on the
+  high-dimensional datasets, so we kept `tol=1e-5` as the final setting.
+- **Limitations:** Standard FCM assumes spherical clusters of similar size, suffers from center collapse at the
+  default $m = 2$ on high-dimensional one-hot data, and produces centers made of category frequencies rather than
+  actual categories (a fuzzy k-prototypes variant would be better suited to horse-colic).
 
 ## 5. Comparison of the algorithms
 
