@@ -12,7 +12,7 @@ W3_IML/
 ├── data/              # .arff datasets
 ├── src/               # Python code (parser.py, ...)
 ├── results/           # CSVs and figures/ written by the scripts
-├── report/            # final report
+├── report/            # final report (latex/main.tex) and analysis drafts
 ├── requirements.txt
 └── pyproject.toml
 ```
@@ -141,3 +141,12 @@ python src/visualize.py     # 2D views with our PCA and Isomap (classes and CLAR
 To use our PCA from code: `PCA(n_components=0.9).fit(X)` keeps 90 % of the variance (an int keeps that many components), then `transform(X)` and `inverse_transform(Z)`.
 
 `summary.py` reads every algorithm CSV in `results/` and writes `results/summary.csv` and `results/best_configs.csv` (best configuration per algorithm and dataset by ARI and by Silhouette).
+
+## Report
+
+The report is `report/latex/main.tex` (the compiled `main.pdf` is next to it). It takes its figures from `results/figures/`, so rerun the plotting scripts first if the results change. To build it with [Tectonic](https://tectonic-typesetting.github.io/):
+
+```bash
+cd report/latex
+tectonic -X compile main.tex
+```
